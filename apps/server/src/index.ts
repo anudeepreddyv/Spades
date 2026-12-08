@@ -10,6 +10,7 @@ import {
   assignTeams, getTeamCount,
 } from '@spades/shared';
 import { getComputerBid, getComputerPlay } from './computer';
+import { notify, isOnlyIgnoredPlayers } from './notify';
 
 const app = express();
 app.use(cors());
@@ -25,14 +26,72 @@ const socketToPlayer = new Map<string, string>();
 // Track which players are computers (by playerId)
 const computerPlayers = new Set<string>();
 
+// Track which rooms have already sent a notification (so each fires once per game)
+const notifiedStart = new Set<string>();
+const notifiedFinish = new Set<string>();
+
 function getPublicState(state: GameState, playerId: string) {
   const { hands, ...rest } = state;
   return { ...rest, myHand: hands[playerId] || [], myPlayerId: playerId };
 }
 
+// ── Owner notifications (Telegram) ────────────────────────────────────────────
+// Called on every broadcast, so it catches state changes from humans AND the CPU
+// (the CPU can play the final card of a game inside scheduleComputerAction).
+
+function playerLabel(p: Player): string {
+  return computerPlayers.has(p.id) ? 'CPU' : p.name;
+}
+
+function checkNotifications(roomId: string, state: GameState) {
+  const humanNames = state.players.filter(p => !computerPlayers.has(p.id)).map(p => p.name);
+  if (isOnlyIgnoredPlayers(humanNames)) return; // e.g. only you testing
+
+  const time = new Date().toLocaleString('en-US', { timeZone: 'America/New_York' });
+
+  // Game started: first bidding phase of round 1
+  if (state.phase === 'bidding' && state.round === 1 && !notifiedStart.has(roomId)) {
+    notifiedStart.add(roomId);
+    const names = state.players.map(playerLabel).join(', ');
+    void notify(
+      `♠ Spades game started\n` +
+      `Room: ${roomId}\n` +
+      `Mode: ${state.config.teamMode}\n` +
+      `Players (${state.players.length}): ${names}\n` +
+      `${time}`
+    );
+  }
+
+  // Game finished
+  if (state.phase === 'finished' && !notifiedFinish.has(roomId)) {
+    notifiedFinish.add(roomId);
+
+    // Label each team by its players' names (works for team and individual modes)
+    const teamNames = (teamIndex: number) =>
+      state.players.filter(p => p.teamIndex === teamIndex).map(playerLabel).join(' & ') || `Team ${teamIndex + 1}`;
+
+    const scores = state.teamScores
+      .map((t, i) => `${teamNames(i)}: ${t.score}`)
+      .join('\n');
+
+    const winnerLine = state.winner !== null && state.winner !== undefined
+      ? `Winner: ${teamNames(state.winner)}`
+      : 'Result: tie';
+
+    void notify(
+      `🏆 Spades game over\n` +
+      `Room: ${roomId}\n` +
+      `${winnerLine}\n\n` +
+      `${scores}\n\n` +
+      `${time}`
+    );
+  }
+}
+
 function broadcastState(roomId: string) {
   const state = rooms.get(roomId);
   if (!state) return;
+  checkNotifications(roomId, state);
   io.in(roomId).fetchSockets().then(sockets => {
     for (const s of sockets) {
       const pid = socketToPlayer.get(s.id);
@@ -249,6 +308,4 @@ app.get('/rooms', (req, res) => {
 });
 
 const PORT = process.env.PORT || 3001;
-//httpServer.listen(PORT, () => console.log(`🃏 Spades server on port ${PORT}`));
 httpServer.listen(Number(PORT), '0.0.0.0', () => console.log(`🃏 Spades server on port ${PORT}`));
-
