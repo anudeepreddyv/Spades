@@ -12,6 +12,13 @@ export interface GameSession {
 
 export type Reactions = Record<string, { emoji: string; name: string }>;
 
+const ROOM_KEY = 'spades_room';
+const PLAYER_KEY = 'spades_player';
+
+// Errors that mean the saved room/player no longer exists on the server
+// (e.g. the server restarted or redeployed). Retrying will never succeed.
+const STALE_SESSION_ERRORS = new Set(['Room not found', 'Player not found']);
+
 export function useGame() {
   const [session, setSession] = useState<GameSession>({
     roomId: null,
@@ -26,24 +33,48 @@ export function useGame() {
   useEffect(() => {
     const socket = getSocket();
 
-    socket.on('connect', () => setSession(s => ({ ...s, connected: true })));
-    socket.on('disconnect', () => setSession(s => ({ ...s, connected: false })));
+    // Re-attach this browser to its game. Socket.io gives every reconnect a NEW
+    // socket id, which the server doesn't know about, so we must rejoin after
+    // every (re)connect — not just on page load — or we stop receiving updates.
+    const rejoin = () => {
+      const savedRoom = localStorage.getItem(ROOM_KEY);
+      const savedPlayer = localStorage.getItem(PLAYER_KEY);
+      if (savedRoom && savedPlayer) {
+        socket.emit('rejoin_room', savedRoom, savedPlayer);
+      }
+    };
 
-    socket.on('joined_room', (roomId: string, playerId: string) => {
-      localStorage.setItem('spades_room', roomId);
-      localStorage.setItem('spades_player', playerId);
+    const onConnect = () => {
+      setSession(s => ({ ...s, connected: true }));
+      rejoin(); // first connect AND every automatic reconnect
+    };
+
+    const onDisconnect = () => {
+      setSession(s => ({ ...s, connected: false }));
+    };
+
+    const onJoinedRoom = (roomId: string, playerId: string) => {
+      localStorage.setItem(ROOM_KEY, roomId);
+      localStorage.setItem(PLAYER_KEY, playerId);
       setSession(s => ({ ...s, roomId, playerId, error: null }));
-    });
+    };
 
-    socket.on('game_state', (state: PublicGameState) => {
+    const onGameState = (state: PublicGameState) => {
       setSession(s => ({ ...s, gameState: state }));
-    });
+    };
 
-    socket.on('error', (msg: string) => {
+    const onError = (msg: string) => {
+      if (STALE_SESSION_ERRORS.has(msg)) {
+        // The game is gone — forget it and send the player back to the lobby
+        localStorage.removeItem(ROOM_KEY);
+        localStorage.removeItem(PLAYER_KEY);
+        setSession(s => ({ ...s, roomId: null, playerId: null, gameState: null, error: msg }));
+        return;
+      }
       setSession(s => ({ ...s, error: msg }));
-    });
+    };
 
-    socket.on('player_reaction', (playerId: string, playerName: string, emoji: string) => {
+    const onPlayerReaction = (playerId: string, playerName: string, emoji: string) => {
       if (reactionTimers.current[playerId]) {
         clearTimeout(reactionTimers.current[playerId]);
       }
@@ -56,22 +87,41 @@ export function useGame() {
         });
         delete reactionTimers.current[playerId];
       }, 2500);
-    });
+    };
 
-    // Try to rejoin on load
-    const savedRoom = localStorage.getItem('spades_room');
-    const savedPlayer = localStorage.getItem('spades_player');
-    if (savedRoom && savedPlayer) {
-      socket.emit('rejoin_room', savedRoom, savedPlayer);
+    // When the player comes back to the tab/app (phone unlocked, switched back
+    // from another app), reconnect if needed, or pull the latest state right away.
+    const onVisibilityChange = () => {
+      if (document.visibilityState !== 'visible') return;
+      if (!socket.connected) {
+        socket.connect(); // onConnect will rejoin once connected
+      } else {
+        rejoin(); // still connected — resync in case we missed anything
+      }
+    };
+
+    socket.on('connect', onConnect);
+    socket.on('disconnect', onDisconnect);
+    socket.on('joined_room', onJoinedRoom);
+    socket.on('game_state', onGameState);
+    socket.on('error', onError);
+    socket.on('player_reaction', onPlayerReaction);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    // If the socket connected before this effect ran, 'connect' already fired
+    // and we'd miss it — handle that case here.
+    if (socket.connected) {
+      onConnect();
     }
 
     return () => {
-      socket.off('connect');
-      socket.off('disconnect');
-      socket.off('joined_room');
-      socket.off('game_state');
-      socket.off('error');
-      socket.off('player_reaction');
+      socket.off('connect', onConnect);
+      socket.off('disconnect', onDisconnect);
+      socket.off('joined_room', onJoinedRoom);
+      socket.off('game_state', onGameState);
+      socket.off('error', onError);
+      socket.off('player_reaction', onPlayerReaction);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       Object.values(reactionTimers.current).forEach(clearTimeout);
     };
   }, []);
@@ -101,9 +151,9 @@ export function useGame() {
   }, []);
 
   const leaveGame = useCallback(() => {
-    localStorage.removeItem('spades_room');
-    localStorage.removeItem('spades_player');
-    setSession({ roomId: null, playerId: null, gameState: null, error: null, connected: true });
+    localStorage.removeItem(ROOM_KEY);
+    localStorage.removeItem(PLAYER_KEY);
+    setSession({ roomId: null, playerId: null, gameState: null, error: null, connected: getSocket().connected });
   }, []);
 
   const sendReaction = useCallback((emoji: string) => {

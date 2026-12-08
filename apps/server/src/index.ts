@@ -17,7 +17,12 @@ app.use(cors());
 app.use(express.json());
 
 const httpServer = createServer(app);
-const io = new Server(httpServer, { cors: { origin: '*', methods: ['GET', 'POST'] } });
+const io = new Server(httpServer, {
+  cors: { origin: '*', methods: ['GET', 'POST'] },
+  // Detect dead connections (locked phones, lost signal) in ~18s instead of ~45s
+  pingInterval: 10000,
+  pingTimeout: 8000,
+});
 
 const rooms = new Map<string, GameState>();
 const socketToRoom = new Map<string, string>();
@@ -207,6 +212,16 @@ io.on('connection', (socket) => {
     const player = state.players.find(p => p.id === playerId);
     if (!player) { socket.emit('error', 'Player not found'); return; }
 
+    // Forget any older socket this player used before reconnecting. Otherwise,
+    // when the server finally notices the old socket died, its disconnect
+    // handler would wrongly mark the (now reconnected) player as offline.
+    for (const [sid, pid] of socketToPlayer) {
+      if (pid === playerId && sid !== socket.id) {
+        socketToPlayer.delete(sid);
+        socketToRoom.delete(sid);
+      }
+    }
+
     player.connected = true;
     socketToRoom.set(socket.id, roomId);
     socketToPlayer.set(socket.id, playerId);
@@ -284,19 +299,26 @@ io.on('connection', (socket) => {
     io.in(roomId).emit('player_reaction', playerId, player.name, emoji);
   });
 
-  socket.on('disconnect', () => {
+  socket.on('disconnect', (reason) => {
     const roomId = socketToRoom.get(socket.id);
     const playerId = socketToPlayer.get(socket.id);
+    socketToRoom.delete(socket.id);
+    socketToPlayer.delete(socket.id);
+
     if (roomId && playerId) {
       const state = rooms.get(roomId);
-      if (state) {
-        const player = state.players.find(p => p.id === playerId);
-        if (player) player.connected = false;
+      const player = state?.players.find(p => p.id === playerId);
+      // Visible in Koyeb logs — shows who dropped mid-game and why
+      console.log(`Disconnect: ${player?.name ?? playerId} from room ${roomId} (${reason})`);
+
+      // Only mark offline if this player has no other live socket (e.g. they
+      // already reconnected on a new socket before this old one timed out)
+      const stillConnected = [...socketToPlayer.values()].includes(playerId);
+      if (state && player && !stillConnected) {
+        player.connected = false;
         broadcastState(roomId);
       }
     }
-    socketToRoom.delete(socket.id);
-    socketToPlayer.delete(socket.id);
   });
 });
 
