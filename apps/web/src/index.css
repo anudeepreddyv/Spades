@@ -2,11 +2,30 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ── Design tokens (shared with anudeep.space) ─────────────────────────── */
+:root {
+  color-scheme: dark;
+  --bg: #13110f;
+  --surface: #1e1b18;
+  --raised: #262220;
+  --ink: #f3ede3;
+  --muted: #a39a8c;
+  --line: #2c2823;
+  --edge: #3a352f;
+  --accent: #ff6a4d;
+  --ok: #7fd1a0;
+  --warn: #e2b93b;
+  --red: #d6402a;
+  --card: #f6f1e7;
+}
+
 body {
-  font-family: 'DM Sans', sans-serif;
-  background: linear-gradient(135deg, #0d1b2a 0%, #1a2a4a 40%, #0f2318 100%);
+  font-family: Inter, system-ui, sans-serif;
+  background: var(--bg);
+  background-image: radial-gradient(var(--line) 1px, transparent 1px);
+  background-size: 22px 22px;
+  color: var(--ink);
   min-height: 100vh;
-  width: 100vw;
   overflow-x: hidden;
 }
 

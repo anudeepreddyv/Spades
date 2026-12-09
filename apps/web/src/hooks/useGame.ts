@@ -29,6 +29,9 @@ export function useGame() {
   });
   const [reactions, setReactions] = useState<Reactions>({});
   const reactionTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  // True while an automatic rejoin is waiting for the server's answer, so its
+  // errors can be told apart from errors the player caused (e.g. a wrong code)
+  const rejoinPending = useRef(false);
 
   useEffect(() => {
     const socket = getSocket();
@@ -40,6 +43,7 @@ export function useGame() {
       const savedRoom = localStorage.getItem(ROOM_KEY);
       const savedPlayer = localStorage.getItem(PLAYER_KEY);
       if (savedRoom && savedPlayer) {
+        rejoinPending.current = true;
         socket.emit('rejoin_room', savedRoom, savedPlayer);
       }
     };
@@ -54,6 +58,7 @@ export function useGame() {
     };
 
     const onJoinedRoom = (roomId: string, playerId: string) => {
+      rejoinPending.current = false;
       localStorage.setItem(ROOM_KEY, roomId);
       localStorage.setItem(PLAYER_KEY, playerId);
       setSession(s => ({ ...s, roomId, playerId, error: null }));
@@ -64,13 +69,25 @@ export function useGame() {
     };
 
     const onError = (msg: string) => {
-      if (STALE_SESSION_ERRORS.has(msg)) {
-        // The game is gone — forget it and send the player back to the lobby
+      const fromRejoin = rejoinPending.current;
+      rejoinPending.current = false;
+
+      if (fromRejoin && STALE_SESSION_ERRORS.has(msg)) {
+        // The remembered game no longer exists (the server restarted or
+        // redeployed). Forget it. Only tell the player if they were actually
+        // looking at that game; in the lobby, say nothing.
         localStorage.removeItem(ROOM_KEY);
         localStorage.removeItem(PLAYER_KEY);
-        setSession(s => ({ ...s, roomId: null, playerId: null, gameState: null, error: msg }));
+        setSession(s => ({
+          ...s,
+          roomId: null,
+          playerId: null,
+          gameState: null,
+          error: s.gameState ? 'That game has ended because the server restarted.' : s.error,
+        }));
         return;
       }
+      // Anything else (e.g. a wrong room code on the Join tab) is shown as before
       setSession(s => ({ ...s, error: msg }));
     };
 

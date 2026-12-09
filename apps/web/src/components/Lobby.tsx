@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { GameConfig, TeamMode } from '@spades/shared';
+import './lobby.css';
 
 interface LobbyProps {
   onCreateRoom: (name: string, config: Partial<GameConfig> & { vsComputer?: boolean }) => void;
@@ -8,27 +9,11 @@ interface LobbyProps {
   connected: boolean;
 }
 
-const SUITS = [
-  { symbol: '♠', color: '#c8d8f0', pos: { top: 24, left: 24 } },
-  { symbol: '♣', color: '#a8e6c0', pos: { top: 24, right: 24 } },
-  { symbol: '♥', color: '#f4a0a0', pos: { bottom: 24, left: 24 } },
-  { symbol: '♦', color: '#f5c86a', pos: { bottom: 24, right: 24 } },
-];
+// Same limits as before
+const MIN_PLAYERS = 2;
+const MAX_PLAYERS = 52;
 
-const C = {
-  bg: 'linear-gradient(135deg,#0d1b2a 0%,#1a2a4a 40%,#0f2318 100%)',
-  card: 'rgba(15,28,42,0.92)',
-  border: 'rgba(255,255,255,0.08)',
-  gold: '#f5c842', goldLight: '#fae49a',
-  input: 'rgba(8,16,28,0.7)',
-  inputBorder: 'rgba(255,255,255,0.12)',
-  text: 'rgba(200,225,255,0.85)',
-  textMuted: 'rgba(180,210,255,0.45)',
-  textLabel: '#f5c842',
-  btnGold: '#f5c842', btnText: '#0d1b2a',
-  errorBg: 'rgba(180,40,40,0.2)', errorBorder: 'rgba(220,80,80,0.4)', errorText: '#fca5a5',
-};
-
+// Unchanged from the previous version: builds the team formats for a player count
 function getTeamOptions(count: number): { value: string; numTeams: number; teamSize: number; label: string; desc: string }[] {
   if (count < 2) return [];
   const opts: { value: string; numTeams: number; teamSize: number; label: string; desc: string }[] = [];
@@ -37,7 +22,7 @@ function getTeamOptions(count: number): { value: string; numTeams: number; teamS
       const teamSize = count / numTeams;
       if (teamSize >= 2) {
         const desc = Array.from({ length: numTeams }, () => teamSize).join(' vs ');
-        opts.push({ value: numTeams === 2 ? 'two_teams' : 'three_teams', numTeams, teamSize, label: `${numTeams} Teams of ${teamSize}`, desc });
+        opts.push({ value: numTeams === 2 ? 'two_teams' : 'three_teams', numTeams, teamSize, label: `${numTeams} teams of ${teamSize}`, desc });
       }
     }
   }
@@ -45,69 +30,156 @@ function getTeamOptions(count: number): { value: string; numTeams: number; teamS
   return opts;
 }
 
-function RulesModal({ onClose }: { onClose: () => void }) {
+// ── Icons (inline SVG, theme colours) ─────────────────────────────────────────
+const BookIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M4 4.5C4 3.7 4.7 3 5.5 3H11v16H5.5c-.8 0-1.5.7-1.5 1.5z" fill="#ff6a4d" />
+    <path d="M20 4.5c0-.8-.7-1.5-1.5-1.5H13v16h5.5c.8 0 1.5.7 1.5 1.5z" fill="#ff6a4d" opacity=".75" />
+    <path d="M6.5 7h3M6.5 10h3M14.5 7h3M14.5 10h3" stroke="#13110f" strokeWidth="1.3" strokeLinecap="round" />
+  </svg>
+);
+
+const RobotIcon = () => (
+  <svg viewBox="0 0 64 64" aria-hidden="true">
+    <path d="M32 6v8" stroke="#ff6a4d" strokeWidth="3" strokeLinecap="round" />
+    <circle cx="32" cy="6" r="3.5" fill="#ff6a4d" />
+    <rect x="12" y="14" width="40" height="34" rx="11" fill="#f3ede3" />
+    <rect x="18" y="22" width="28" height="16" rx="8" fill="#13110f" />
+    <circle cx="26" cy="30" r="3.2" fill="#ff6a4d" />
+    <circle cx="38" cy="30" r="3.2" fill="#ff6a4d" />
+    <rect x="6" y="25" width="6" height="12" rx="3" fill="#a39a8c" />
+    <rect x="52" y="25" width="6" height="12" rx="3" fill="#a39a8c" />
+    <rect x="24" y="52" width="16" height="6" rx="3" fill="#a39a8c" />
+  </svg>
+);
+
+const TargetIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <circle cx="12" cy="12" r="10" fill="none" stroke="#ff6a4d" strokeWidth="2" />
+    <circle cx="12" cy="12" r="6" fill="none" stroke="#ff6a4d" strokeWidth="2" />
+    <circle cx="12" cy="12" r="2.4" fill="#ff6a4d" />
+  </svg>
+);
+
+const BouncingSpade = () => (
+  <div className="lb-markwrap" aria-hidden="true">
+    <span className="lb-mfloor" />
+    <span className="lb-mshadow" />
+    <svg className="lb-mark" viewBox="0 0 64 64">
+      <defs>
+        <radialGradient id="lb-spade-shade" cx="35%" cy="30%">
+          <stop offset="0" stopColor="#fff8ef" />
+          <stop offset=".5" stopColor="#f3ede3" />
+          <stop offset="1" stopColor="#b8ad9d" />
+        </radialGradient>
+      </defs>
+      <path d="M32 4C42 17 56 25 56 38a11 11 0 0 1-19 7.5c1 7 3.5 11 8 14H19c4.5-3 7-7 8-14A11 11 0 0 1 8 38C8 25 22 17 32 4z" fill="url(#lb-spade-shade)" />
+      <path d="M24 18c3-4 6-7 8-9" stroke="#fff" strokeWidth="3" strokeLinecap="round" opacity=".7" />
+    </svg>
+  </div>
+);
+
+// ── Rules modal ───────────────────────────────────────────────────────────────
+// Suit icons as SVG: font glyphs for ♠ ♣ ♦ ♥ render at different sizes
+// depending on which font the browser falls back to.
+const SuitIcon = ({ suit }: { suit: 'spade' | 'club' | 'diamond' | 'heart' }) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    {suit === 'spade' && <path d="M12 1.5C9 6.2 2.5 9.3 2.5 14.2a5 5 0 0 0 8.4 3.6c-.3 2.1-1.2 3.6-2.9 5h8c-1.7-1.4-2.6-2.9-2.9-5a5 5 0 0 0 8.4-3.6c0-4.9-6.5-8-9.5-12.7z" />}
+    {suit === 'club' && <><circle cx="12" cy="6.6" r="4.6" /><circle cx="6.4" cy="13.6" r="4.6" /><circle cx="17.6" cy="13.6" r="4.6" /><path d="M10.6 11h2.8l1 7.6c.3 1.9 1.3 3.1 2.6 4h-10c1.3-.9 2.3-2.1 2.6-4z" /></>}
+    {suit === 'diamond' && <path d="M12 1.5 20.5 12 12 22.5 3.5 12z" />}
+    {suit === 'heart' && <path d="M12 21.6 10.5 20.2C5.1 15.3 1.6 12.1 1.6 8.2 1.6 5 4.1 2.5 7.3 2.5c1.8 0 3.5.8 4.7 2.2 1.2-1.4 2.9-2.2 4.7-2.2 3.2 0 5.7 2.5 5.7 5.7 0 3.9-3.5 7.1-8.9 12z" />}
+  </svg>
+);
+
+const RULES: { icon: React.ReactNode; title: string; body: string }[] = [
+  { icon: <SuitIcon suit="spade" />, title: 'The basics', body: 'Spades is a trick-taking card game. Predict how many tricks you will win each round. Spades are always trump: they beat every other suit.' },
+  { icon: '13', title: '13 rounds', body: 'Round 1: 1 card each. Round 2: 2 cards each. Up to round 13: 13 cards each.' },
+  { icon: '?', title: 'Bidding', body: 'Before each round, bid how many tricks you expect to win. You can bid 0 up to how many cards you hold.' },
+  { icon: <SuitIcon suit="club" />, title: 'Playing', body: "Follow the led suit if you can. If you can't, play any card, including a spade. The highest card of the led suit wins, unless a spade was played, in which case the highest spade wins. Spades can't be led until broken." },
+  { icon: '✓', title: 'Scoring', body: 'Make your bid: +10 × bid. Miss your bid: −10 × bid.' },
+  { icon: <SuitIcon suit="diamond" />, title: 'Bags', body: 'Winning more tricks than you bid earns a bag. Every 3 bags is a −30 point penalty, and bags reset.' },
+  { icon: <SuitIcon suit="heart" />, title: 'Winning', body: 'Highest score after 13 rounds wins.' },
+];
+
+const QUICK_REF: [string, string, boolean][] = [
+  ['Make your bid', '+10 × bid', true],
+  ['Miss your bid', '−10 × bid', false],
+  ['Each overtrick', '+1 bag', true],
+  ['Every 3 bags', '−30 pts (bags reset)', false],
+];
+
+function RulesModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+
+  // Drive the native <dialog> from React state
+  useEffect(() => {
+    const dlg = ref.current;
+    if (!dlg) return;
+    if (open && !dlg.open) dlg.showModal();
+    if (!open && dlg.open) dlg.close();
+  }, [open]);
+
+  // Esc closes the dialog natively; keep React state in sync
+  useEffect(() => {
+    const dlg = ref.current;
+    if (!dlg) return;
+    const handleClose = () => onClose();
+    dlg.addEventListener('close', handleClose);
+    return () => dlg.removeEventListener('close', handleClose);
+  }, [onClose]);
+
   return (
-    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 100, background: 'rgba(0,0,0,0.78)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-      <div onClick={e => e.stopPropagation()} style={{ background: '#0f1e14', border: '1px solid rgba(245,200,66,0.25)', borderRadius: 18, padding: 'clamp(16px,4vw,30px)', maxWidth: 520, width: '100%', maxHeight: '88dvh', overflowY: 'auto', boxShadow: '0 32px 80px rgba(0,0,0,0.9)', position: 'relative' }}>
-        <button onClick={onClose} style={{ position: 'absolute', top: 12, right: 12, background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 8, width: 32, height: 32, cursor: 'pointer', color: 'rgba(255,255,255,0.6)', fontSize: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'manipulation' }}>✕</button>
-        <div style={{ textAlign: 'center', marginBottom: 20 }}>
-          <div style={{ fontSize: 32, marginBottom: 6 }}>♠</div>
-          <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: 'clamp(18px,5vw,24px)', fontWeight: 700, color: '#f5c842', margin: 0 }}>How to Play Spades</h2>
+    <dialog
+      ref={ref}
+      className="lb-dialog"
+      aria-labelledby="lb-rules-title"
+      onClick={e => { if (e.target === e.currentTarget) onClose(); }} // backdrop click
+    >
+      <button className="lb-x" type="button" aria-label="Close rules" onClick={onClose}>✕</button>
+      <div className="lb-rbody">
+        <div className="lb-rhead">
+          <span className="lb-rsp">♠</span>
+          <h2 id="lb-rules-title">How to play Spades</h2>
         </div>
-        {[
-          { icon: '🃏', title: 'The Basics', body: 'Spades is a trick-taking card game. Predict how many tricks you will win each round. Spades are always trump — they beat every other suit.' },
-          { icon: '📅', title: '13 Rounds', body: 'Round 1: 1 card each. Round 2: 2 cards each. Up to Round 13: 13 cards each.' },
-          { icon: '🤔', title: 'Bidding', body: 'Before each round, bid how many tricks you expect to win. You can bid 0 up to how many cards you hold.' },
-          { icon: '🎮', title: 'Playing', body: 'Follow the led suit if you can. If you can\'t, play any card including a spade. Highest of the led suit wins — unless a spade was played, in which case the highest spade wins. Spades can\'t be led until broken.' },
-          { icon: '✅', title: 'Scoring', body: 'Make your bid → +10 × bid. Miss your bid → −10 × bid.' },
-          { icon: '👜', title: 'Bags', body: 'Winning more tricks than you bid earns a bag. Every 3 bags = −30 pts penalty, bags reset.' },
-          { icon: '🏆', title: 'Winning', body: 'Highest score after 13 rounds wins.' },
-        ].map(({ icon, title, body }) => (
-          <div key={title} style={{ marginBottom: 14 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-              <span style={{ fontSize: 16 }}>{icon}</span>
-              <h3 style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 13, fontWeight: 700, color: '#f5c842', margin: 0 }}>{title}</h3>
-            </div>
-            <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: 'rgba(200,225,200,0.75)', margin: 0, lineHeight: 1.6, paddingLeft: 24 }}>{body}</p>
-          </div>
-        ))}
-        <div style={{ marginTop: 18, background: 'rgba(245,200,66,0.06)', border: '1px solid rgba(245,200,66,0.18)', borderRadius: 10, padding: '12px 16px' }}>
-          <div style={{ color: '#f5c842', fontSize: 10, fontFamily: "'DM Sans', sans-serif", letterSpacing: '0.15em', textTransform: 'uppercase', marginBottom: 8 }}>Quick Reference</div>
-          {[
-            ['Make your bid', '+10 × bid', true],
-            ['Miss your bid', '−10 × bid', false],
-            ['Each overtrick', '+1 bag', true],
-            ['Every 3 bags', '−30 pts (bags reset)', false],
-          ].map(([rule, pts, pos]) => (
-            <div key={rule as string} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '5px 0', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-              <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: 'rgba(200,225,200,0.65)' }}>{rule}</span>
-              <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 12, fontWeight: 700, color: pos ? '#4ade80' : '#f87171' }}>{pts}</span>
-            </div>
+        <div className="lb-rlist">
+          {RULES.map(r => (
+            <section key={r.title}>
+              <span className="lb-ricon">{r.icon}</span>
+              <div><h3>{r.title}</h3><p>{r.body}</p></div>
+            </section>
           ))}
         </div>
-        <button onClick={onClose} style={{ marginTop: 18, width: '100%', padding: '13px 0', borderRadius: 10, background: '#f5c842', color: '#0d1b2a', border: 'none', cursor: 'pointer', fontFamily: "'DM Sans', sans-serif", fontSize: 13, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', touchAction: 'manipulation' }}>
-          Got it — Let's Play!
-        </button>
+        <div className="lb-qref">
+          <h3>Quick reference</h3>
+          <dl>
+            {QUICK_REF.map(([rule, pts, pos]) => (
+              <div key={rule}><dt>{rule}</dt><dd className={pos ? 'lb-pos' : 'lb-neg'}>{pts}</dd></div>
+            ))}
+          </dl>
+        </div>
       </div>
-    </div>
+      <div className="lb-rfoot">
+        <button className="lb-cta" type="button" onClick={onClose}>Got it, let's play!</button>
+      </div>
+    </dialog>
   );
 }
 
+// ── Lobby ─────────────────────────────────────────────────────────────────────
 export function Lobby({ onCreateRoom, onJoinRoom, error, connected }: LobbyProps) {
-  const [name, setName]                 = useState('');
-  const [roomCode, setRoomCode]         = useState('');
-  const [tab, setTab]                   = useState<'create' | 'join' | 'cpu'>('create');
+  const [name, setName] = useState('');
+  const [roomCode, setRoomCode] = useState('');
+  const [tab, setTab] = useState<'create' | 'join' | 'cpu'>('create');
   const [playerCountStr, setPlayerCountStr] = useState('4');
-  const [teamMode, setTeamMode]         = useState<TeamMode>('two_teams');
-  const [focusedInput, setFocusedInput] = useState<string | null>(null);
-  const [hoveredBtn, setHoveredBtn]     = useState<string | null>(null);
-  const [showRules, setShowRules]       = useState(false);
+  const [teamMode, setTeamMode] = useState<TeamMode>('two_teams');
+  const [showRules, setShowRules] = useState(false);
 
-  const playerCount  = parseInt(playerCountStr) || 0;
-  const isValidCount = playerCount >= 2 && playerCount <= 52;
-  const teamOptions  = isValidCount ? getTeamOptions(playerCount) : [];
+  const playerCount = parseInt(playerCountStr) || 0;
+  const isValidCount = playerCount >= MIN_PLAYERS && playerCount <= MAX_PLAYERS;
+  const teamOptions = isValidCount ? getTeamOptions(playerCount) : [];
   const hasTeamOptions = teamOptions.filter(o => o.value !== 'individual').length > 0;
 
+  // Unchanged: typing a count also resets the game mode to the first team option
   const handlePlayerCountInput = (val: string) => {
     const cleaned = val.replace(/\D/g, '');
     setPlayerCountStr(cleaned);
@@ -117,6 +189,13 @@ export function Lobby({ onCreateRoom, onJoinRoom, error, connected }: LobbyProps
       const first = opts.find(o => o.value !== 'individual');
       setTeamMode(first ? (first.value as TeamMode) : 'individual');
     }
+  };
+
+  // Stepper buttons reuse the same handler, clamped to the valid range
+  const step = (delta: number) => {
+    const base = isValidCount ? playerCount : Math.min(Math.max(playerCount, MIN_PLAYERS), MAX_PLAYERS);
+    const next = Math.min(MAX_PLAYERS, Math.max(MIN_PLAYERS, base + delta));
+    handlePlayerCountInput(String(next));
   };
 
   const handleCreate = () => {
@@ -135,197 +214,155 @@ export function Lobby({ onCreateRoom, onJoinRoom, error, connected }: LobbyProps
     onJoinRoom(roomCode.trim(), name.trim());
   };
 
-  const inputStyle = (id: string, extra?: React.CSSProperties): React.CSSProperties => ({
-    width: '100%', background: C.input, boxSizing: 'border-box' as const,
-    border: `1px solid ${focusedInput === id ? C.gold : C.inputBorder}`,
-    borderRadius: 10, padding: '12px 14px', color: C.text,
-    fontFamily: "'DM Sans', sans-serif", fontSize: 15, outline: 'none',
-    transition: 'border-color 0.2s', WebkitAppearance: 'none' as any, ...extra,
-  });
-
-  const labelStyle: React.CSSProperties = {
-    display: 'block', color: C.textLabel, fontSize: 10, letterSpacing: '0.2em',
-    textTransform: 'uppercase' as const, marginBottom: 7,
-    fontFamily: "'DM Sans', sans-serif", fontWeight: 500,
-  };
-
-  const btnPrimary = (active: boolean, hovered: boolean): React.CSSProperties => ({
-    width: '100%', padding: '14px 0', borderRadius: 12, border: 'none',
-    cursor: active ? 'pointer' : 'not-allowed',
-    background: hovered && active ? C.goldLight : C.btnGold,
-    color: C.btnText, fontFamily: "'DM Sans', sans-serif", fontSize: 13, fontWeight: 700,
-    letterSpacing: '0.12em', textTransform: 'uppercase' as const, transition: 'all 0.2s',
-    opacity: active ? 1 : 0.4,
-    boxShadow: active ? '0 0 22px rgba(245,200,66,0.35)' : 'none',
-    touchAction: 'manipulation',
-    // Ensure min touch target
-    minHeight: 48,
-  });
-
+  // Same enable rules as before, per tab
   const canCreate = !!(name.trim() && isValidCount && connected);
+  const canJoin = !!(name.trim() && roomCode.trim() && connected);
+  const canCpu = !!(name.trim() && connected);
+
+  const cta = {
+    create: { label: 'Create room', enabled: canCreate, onClick: handleCreate },
+    join: { label: 'Join room', enabled: canJoin, onClick: handleJoin },
+    cpu: { label: 'Start vs CPU', enabled: canCpu, onClick: handleVsComputer },
+  }[tab];
+
+  let countHint: { text: string; tone: '' | 'muted' | 'bad' } | null = null;
+  if (playerCountStr !== '') {
+    if (!isValidCount) countHint = { text: playerCount < MIN_PLAYERS ? `Minimum ${MIN_PLAYERS} players.` : `Maximum ${MAX_PLAYERS} players.`, tone: 'bad' };
+    else if (!hasTeamOptions) countHint = { text: `${playerCount} players. Individual mode only.`, tone: 'muted' };
+    else countHint = { text: `${playerCount} players. Choose a format below.`, tone: '' };
+  }
 
   return (
-    <div style={{ background: C.bg, minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', overflow: 'hidden', padding: '16px 0' }}>
-      <style>{`* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; } input, button { touch-action: manipulation; }`}</style>
+    <div className="lb">
+      <span className="lb-suit lb-s1" aria-hidden="true">♠</span>
+      <span className="lb-suit lb-s2" aria-hidden="true">♣</span>
+      <span className="lb-suit lb-s3" aria-hidden="true">♥</span>
+      <span className="lb-suit lb-s4" aria-hidden="true">♦</span>
 
-      {/* Background glow */}
-      <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse 60% 50% at 50% 50%,rgba(30,80,50,0.25) 0%,transparent 70%)', pointerEvents: 'none' }} />
+      {/* Top bar */}
+      <div className="lb-top">
+        <a className="lb-home" href="https://anudeep.space">
+          ← Back to <span className="lb-brand"><i className="lb-ball" />anudeep.space</span>
+        </a>
+        <button className="lb-rules" type="button" onClick={() => setShowRules(true)}>
+          <BookIcon />Rules
+        </button>
+      </div>
 
-      {/* Corner suit symbols */}
-      {SUITS.map(({ symbol, color, pos }) => (
-        <div key={symbol} style={{ position: 'absolute', ...pos, color, fontSize: 'clamp(42px,10vw,90px)', opacity: 0.18, pointerEvents: 'none', lineHeight: 1 }}>{symbol}</div>
-      ))}
-
-      {/* Rules button */}
-      <button onClick={() => setShowRules(true)} style={{ position: 'fixed', top: 16, right: 16, zIndex: 50, display: 'flex', alignItems: 'center', gap: 6, background: 'rgba(245,200,66,0.08)', border: '1px solid rgba(245,200,66,0.35)', borderRadius: 10, padding: '8px 14px', cursor: 'pointer', touchAction: 'manipulation', minHeight: 40 }}>
-        <span style={{ fontSize: 14 }}>📖</span>
-        <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, fontWeight: 600, color: '#f5c842' }}>Rules</span>
-      </button>
-
-      {showRules && <RulesModal onClose={() => setShowRules(false)} />}
-
-      {/* Main form */}
-      <div style={{ position: 'relative', zIndex: 10, width: '100%', maxWidth: 440, padding: '0 14px' }}>
-
-        {/* Header */}
-        <div style={{ textAlign: 'center', marginBottom: 'clamp(14px,4vw,28px)' }}>
-          <div style={{ fontSize: 'clamp(40px,12vw,68px)', lineHeight: 1, marginBottom: 4, filter: 'drop-shadow(0 0 20px rgba(245,200,66,0.7))', color: C.gold }}>♠</div>
-          <h1 style={{ fontFamily: "'Playfair Display', serif", fontSize: 'clamp(28px,9vw,50px)', fontWeight: 700, color: C.gold, letterSpacing: '0.08em', margin: 0, textShadow: '0 0 28px rgba(245,200,66,0.4)' }}>SPADES</h1>
-          <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 10, letterSpacing: '0.22em', color: C.textMuted, marginTop: 5, textTransform: 'uppercase' }}>13 Rounds · Classic Rules</p>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 7 }}>
-            <div style={{ width: 7, height: 7, borderRadius: '50%', background: connected ? '#4ade80' : '#f87171', boxShadow: connected ? '0 0 8px #4ade80' : '0 0 8px #f87171' }} />
-            <span style={{ fontSize: 11, color: connected ? 'rgba(74,222,128,0.7)' : 'rgba(248,113,113,0.7)', fontFamily: "'DM Sans', sans-serif" }}>{connected ? 'Connected' : 'Connecting...'}</span>
-          </div>
+      {/* Header */}
+      <header className="lb-head">
+        <BouncingSpade />
+        <h1 className="lb-title">Spades</h1>
+        <p className="lb-sub">13 rounds, classic rules. Grab your friends.</p>
+        <div className={`lb-status${connected ? ' on' : ''}`} role="status">
+          <b /><span>{connected ? 'Connected' : 'Connecting to the table…'}</span>
         </div>
+      </header>
 
-        {/* Card */}
-        <div style={{ background: C.card, backdropFilter: 'blur(20px)', borderRadius: 18, border: `1px solid ${C.border}`, padding: 'clamp(14px,4vw,26px)', boxShadow: '0 28px 70px rgba(0,0,0,0.6)' }}>
+      {/* Lobby card */}
+      <main className="lb-main">
+        <form className="lb-card" onSubmit={e => { e.preventDefault(); if (cta.enabled) cta.onClick(); }}>
+          <label className="lb-label" htmlFor="lb-name">Your name</label>
+          <input
+            id="lb-name" className="lb-field" type="text" value={name} maxLength={20}
+            placeholder="What should we call you?" autoComplete="nickname"
+            onChange={e => setName(e.target.value)}
+            onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); tab === 'create' ? handleCreate() : handleJoin(); } }}
+          />
 
-          {/* Name */}
-          <div style={{ marginBottom: 16 }}>
-            <label style={labelStyle}>Your Name</label>
-            <input type="text" value={name} maxLength={20}
-              onChange={e => setName(e.target.value)}
-              onKeyDown={e => e.key === 'Enter' && (tab === 'create' ? handleCreate() : handleJoin())}
-              placeholder="Enter your name..."
-              onFocus={() => setFocusedInput('name')} onBlur={() => setFocusedInput(null)}
-              style={inputStyle('name')}
-            />
+          <div className="lb-seg" role="group" aria-label="How do you want to play">
+            <button type="button" aria-pressed={tab === 'create'} onClick={() => setTab('create')}>New game</button>
+            <button type="button" aria-pressed={tab === 'join'} onClick={() => setTab('join')}>Join</button>
+            <button type="button" aria-pressed={tab === 'cpu'} onClick={() => setTab('cpu')}>CPU</button>
           </div>
 
-          {/* Tabs */}
-          <div style={{ display: 'flex', gap: 6, marginBottom: 20 }}>
-            {(['create', 'join', 'cpu'] as const).map(t => (
-              <button key={t} onClick={() => setTab(t)} style={{ flex: 1, padding: '10px 0', minHeight: 42, borderRadius: 10, border: 'none', cursor: 'pointer', fontFamily: "'DM Sans', sans-serif", fontSize: 11, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase' as const, transition: 'all 0.2s', background: tab === t ? C.btnGold : 'rgba(255,255,255,0.07)', color: tab === t ? C.btnText : C.textMuted, boxShadow: tab === t ? '0 0 14px rgba(245,200,66,0.3)' : 'none', touchAction: 'manipulation' }}>
-                {t === 'create' ? 'New' : t === 'join' ? 'Join' : '🤖 CPU'}
-              </button>
-            ))}
-          </div>
-
-          {/* CREATE */}
+          {/* NEW GAME */}
           {tab === 'create' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-              <div>
-                <label style={labelStyle}>Number of Players</label>
-                <input type="text" inputMode="numeric" value={playerCountStr}
-                  onChange={e => handlePlayerCountInput(e.target.value)}
-                  placeholder="e.g. 4"
-                  onFocus={() => setFocusedInput('count')} onBlur={() => setFocusedInput(null)}
-                  style={inputStyle('count', { fontFamily: "'JetBrains Mono', monospace", fontSize: 18 })}
+            <>
+              <label className="lb-label" htmlFor="lb-count">Number of players</label>
+              <div className="lb-stepper">
+                <button type="button" aria-label="Fewer players" onClick={() => step(-1)} disabled={isValidCount && playerCount <= MIN_PLAYERS}>−</button>
+                <input
+                  id="lb-count" className="lb-count" type="text" inputMode="numeric" value={playerCountStr}
+                  aria-label="Number of players" onChange={e => handlePlayerCountInput(e.target.value)}
                 />
-                {playerCountStr !== '' && (
-                  <div style={{ marginTop: 6, padding: '7px 11px', borderRadius: 8, fontSize: 11, fontFamily: "'DM Sans', sans-serif", ...(!isValidCount ? { background: 'rgba(248,113,113,0.1)', border: '1px solid rgba(248,113,113,0.25)', color: '#f87171' } : !hasTeamOptions ? { background: 'rgba(251,191,36,0.08)', border: '1px solid rgba(251,191,36,0.2)', color: '#fbbf24' } : { background: 'rgba(74,222,128,0.07)', border: '1px solid rgba(74,222,128,0.18)', color: '#86efac' }) }}>
-                    {!isValidCount ? (playerCount < 2 ? '⚠ Minimum 2 players' : '⚠ Maximum 52 players') : !hasTeamOptions ? `ℹ ${playerCount} players — individual only` : `✓ ${playerCount} players — choose format below`}
-                  </div>
-                )}
+                <button type="button" aria-label="More players" onClick={() => step(1)} disabled={isValidCount && playerCount >= MAX_PLAYERS}>+</button>
               </div>
+              {countHint ? <p className={`lb-hint ${countHint.tone}`}>{countHint.text}</p> : <div style={{ height: 22 }} />}
 
               {isValidCount && teamOptions.length > 0 && (
-                <div>
-                  <label style={labelStyle}>Game Mode</label>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                <>
+                  <span className="lb-label">Game mode</span>
+                  <div className="lb-modes" role="radiogroup" aria-label="Game mode">
                     {teamOptions.map(opt => {
+                      // Same selection logic as before
                       const active = teamMode === opt.value && !(opt.value !== 'individual' && teamMode === 'individual');
                       const indActive = opt.value === 'individual' && teamMode === 'individual';
                       const isActive = active || indActive;
                       return (
-                        <button key={`${opt.value}-${opt.numTeams}`} onClick={() => setTeamMode(opt.value as TeamMode)} style={{ padding: '10px 13px', minHeight: 44, borderRadius: 9, border: `1px solid ${isActive ? C.gold : 'rgba(255,255,255,0.08)'}`, background: isActive ? 'rgba(245,200,66,0.12)' : 'rgba(255,255,255,0.02)', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', touchAction: 'manipulation' }}>
-                          <div style={{ textAlign: 'left' }}>
-                            <div style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, fontWeight: 600, color: isActive ? C.gold : 'rgba(200,225,255,0.8)' }}>{opt.label}</div>
-                            <div style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 10, color: 'rgba(160,190,220,0.5)', marginTop: 1 }}>{opt.desc}</div>
-                          </div>
-                          <div style={{ width: 16, height: 16, borderRadius: '50%', border: `2px solid ${isActive ? C.gold : 'rgba(255,255,255,0.2)'}`, background: isActive ? C.gold : 'transparent', flexShrink: 0 }} />
+                        <button
+                          key={`${opt.value}-${opt.numTeams}`} type="button" className="lb-mode"
+                          role="radio" aria-checked={isActive} onClick={() => setTeamMode(opt.value as TeamMode)}
+                        >
+                          <span><strong>{opt.label}</strong><small>{opt.desc}</small></span>
+                          <span className="lb-radio" />
                         </button>
                       );
                     })}
                   </div>
-                </div>
+                </>
               )}
 
-              <div style={{ background: 'rgba(245,200,66,0.05)', border: '1px solid rgba(245,200,66,0.12)', borderRadius: 8, padding: '9px 12px', display: 'flex', justifyContent: 'space-around' }}>
-                {[['13', 'Rounds'], ['×10', 'Per bid'], ['Bags', 'Tracked']].map(([val, lbl]) => (
-                  <div key={lbl} style={{ textAlign: 'center' }}>
-                    <div style={{ color: C.gold, fontFamily: "'JetBrains Mono', monospace", fontWeight: 700, fontSize: 14 }}>{val}</div>
-                    <div style={{ color: C.textMuted, fontSize: 9, fontFamily: "'DM Sans', sans-serif", marginTop: 1 }}>{lbl}</div>
-                  </div>
-                ))}
+              <div className="lb-facts">
+                <div><b>13</b><span>Rounds</span></div>
+                <div><b>×10</b><span>Per bid</span></div>
+                <div><b>Bags</b><span>Tracked</span></div>
               </div>
-
-              <button onClick={handleCreate} disabled={!canCreate} onMouseEnter={() => setHoveredBtn('create')} onMouseLeave={() => setHoveredBtn(null)} style={btnPrimary(canCreate, hoveredBtn === 'create')}>
-                Create Room
-              </button>
-            </div>
+            </>
           )}
 
           {/* JOIN */}
           {tab === 'join' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-              <div>
-                <label style={labelStyle}>Room Code</label>
-                <input type="text" value={roomCode}
-                  onChange={e => setRoomCode(e.target.value.toUpperCase())}
-                  onKeyDown={e => e.key === 'Enter' && handleJoin()}
-                  placeholder="XXXXX" maxLength={5}
-                  onFocus={() => setFocusedInput('code')} onBlur={() => setFocusedInput(null)}
-                  style={inputStyle('code', { fontFamily: "'JetBrains Mono', monospace", fontSize: 24, textAlign: 'center', letterSpacing: '0.28em' })}
-                />
-              </div>
-              <button onClick={handleJoin} disabled={!name.trim() || !roomCode.trim() || !connected} onMouseEnter={() => setHoveredBtn('join')} onMouseLeave={() => setHoveredBtn(null)} style={btnPrimary(!!(name.trim() && roomCode.trim() && connected), hoveredBtn === 'join')}>
-                Join Room
-              </button>
-            </div>
+            <>
+              <label className="lb-label" htmlFor="lb-code">Room code</label>
+              <input
+                id="lb-code" className="lb-field lb-code" type="text" value={roomCode} maxLength={5}
+                placeholder="ABC12" autoComplete="off"
+                onChange={e => setRoomCode(e.target.value.toUpperCase())}
+                onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleJoin(); } }}
+              />
+              <p className="lb-hint muted">Ask the host for the 5-character room code.</p>
+            </>
           )}
 
           {/* CPU */}
           {tab === 'cpu' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-              <div style={{ background: 'rgba(147,197,253,0.06)', border: '1px solid rgba(147,197,253,0.18)', borderRadius: 12, padding: '16px 14px', textAlign: 'center' }}>
-                <div style={{ fontSize: 40, marginBottom: 8 }}>🤖</div>
-                <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 15, fontWeight: 700, color: '#93c5fd', marginBottom: 6 }}>Play vs Computer</div>
-                <div style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: 'rgba(180,210,255,0.6)', lineHeight: 1.6 }}>1-on-1 match · Full 13 rounds · All rules apply</div>
+            <>
+              <div className="lb-cpuhero">
+                <RobotIcon />
+                <h3>Play vs Computer</h3>
+                <p>1-on-1 match · Full 13 rounds · All rules apply</p>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 10, padding: '11px 14px' }}>
-                <span style={{ fontSize: 18 }}>🎯</span>
-                <div>
-                  <div style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, fontWeight: 600, color: 'rgba(200,225,255,0.85)' }}>Smart AI Opponent</div>
-                  <div style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 10, color: 'rgba(160,190,220,0.5)', marginTop: 2 }}>Bids based on hand strength · Plays strategically</div>
-                </div>
+              <div className="lb-cpuai">
+                <TargetIcon />
+                <div><strong>Smart AI opponent</strong><small>Bids based on hand strength · Plays strategically</small></div>
               </div>
-              <button onClick={handleVsComputer} disabled={!name.trim() || !connected} onMouseEnter={() => setHoveredBtn('cpu')} onMouseLeave={() => setHoveredBtn(null)} style={{ ...btnPrimary(!!(name.trim() && connected), hoveredBtn === 'cpu'), background: name.trim() && connected ? (hoveredBtn === 'cpu' ? 'linear-gradient(135deg,#60a5fa,#818cf8)' : 'linear-gradient(135deg,#3b82f6,#6366f1)') : 'rgba(100,100,120,0.3)', color: '#fff', boxShadow: name.trim() && connected ? '0 0 22px rgba(99,102,241,0.4)' : 'none' }}>
-                🤖 Start vs CPU
-              </button>
-            </div>
+            </>
           )}
 
-          {error && (
-            <div style={{ marginTop: 12, padding: '10px 12px', background: C.errorBg, border: `1px solid ${C.errorBorder}`, borderRadius: 8, color: C.errorText, fontSize: 12, textAlign: 'center', fontFamily: "'DM Sans', sans-serif" }}>{error}</div>
-          )}
-        </div>
+          <button className="lb-cta" type="submit" disabled={!cta.enabled}>{cta.label}</button>
 
-        <p style={{ textAlign: 'center', color: 'rgba(255,255,255,0.18)', fontSize: 10, marginTop: 14, fontFamily: "'DM Sans', sans-serif" }}>
-          Share the room code with friends · Tap <span style={{ color: 'rgba(245,200,66,0.5)' }}>Rules</span> to learn how to play
-        </p>
-      </div>
+          {error && <div className="lb-error" role="alert">{error}</div>}
+        </form>
+      </main>
+
+      <p className="lb-foot">
+        Share the room code with friends. New here? Tap{' '}
+        <button type="button" className="lb-link" onClick={() => setShowRules(true)}>Rules</button>{' '}
+        to learn how to play.
+      </p>
+
+      <RulesModal open={showRules} onClose={() => setShowRules(false)} />
     </div>
   );
 }
