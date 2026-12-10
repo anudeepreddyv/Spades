@@ -35,12 +35,19 @@
 }
 
 /* Keep the lobby's Rules button clear of the blob */
-.lb .lb-top { padding-right: 96px; }
+.lb .lb-top { padding-right: 96px; gap: 10px; }
+.lb .lb-home { min-width: 0; }
+.lb .lb-rules { flex-shrink: 0; }
+
+/* Phones: a smaller blob, a shorter link ("← anudeep.space"), and room
+   above the bouncing spade so its highest hop clears the top row */
 @media (max-width: 600px) {
-  .lb .lb-top { padding-right: 80px; }
-  .lb .lb-home { font-size: 13px; gap: 6px; white-space: nowrap; }
-}
-@media (max-width: 380px) {
-  .lb .lb-home { font-size: 12px; }
-  .lb .lb-rules { padding-left: 10px; padding-right: 10px; }
+  .tb { top: 10px; right: 12px; }
+  .tb .tb-blob { width: 42px; height: 42px; box-shadow: 3px 3px 0 var(--accent); }
+  .tb .tb-hole { width: 13px; height: 13px; }
+  .tb .tb-toast { margin-top: 8px; }
+  .lb .lb-top { padding-right: 66px; }
+  .lb .lb-back { display: none; }
+  .lb .lb-home { white-space: nowrap; }
+  .lb .lb-markwrap { margin-top: 32px; }
 }

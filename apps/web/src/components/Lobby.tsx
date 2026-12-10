@@ -153,7 +153,7 @@ export function Lobby({ onCreateRoom, onJoinRoom, error, connected }: LobbyProps
       {/* Top bar */}
       <div className="lb-top">
         <a className="lb-home" href="https://anudeep.space">
-          ← Back to <span className="lb-brand"><i className="lb-ball" />anudeep.space</span>
+          ← <span className="lb-back">Back to </span><span className="lb-brand"><i className="lb-ball" />anudeep.space</span>
         </a>
         <button className="lb-rules" type="button" onClick={() => setShowRules(true)}>
           <BookIcon />Rules
