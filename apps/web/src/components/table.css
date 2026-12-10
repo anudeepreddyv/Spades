@@ -1,0 +1,196 @@
+/* In-game table. Everything is scoped under .gt so it can't leak into other
+   screens, and so it outranks Tailwind's preflight button resets. */
+
+.gt {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  user-select: none;
+  background: var(--bg);
+  background-image: radial-gradient(var(--line) 1px, transparent 1px);
+  background-size: 22px 22px;
+  color: var(--ink);
+  font: 15px/1.45 Inter, system-ui, sans-serif;
+}
+.gt *, .gt *::before, .gt *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+.gt button { touch-action: manipulation; font-family: inherit; }
+.gt :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* ── Top bar ─────────────────────────────────────────────── */
+.gt .gt-bar { display: flex; align-items: center; gap: 14px; padding: 0 16px; flex-shrink: 0; border-bottom: 1px solid var(--line); background: rgba(19,17,15,.9); }
+.gt .gt-logo { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; font: 800 17px Fraunces, Georgia, serif; padding: 4px 12px; border: 2px solid var(--ink); border-radius: 999px; box-shadow: 3px 3px 0 var(--accent); }
+.gt .gt-logo span { color: var(--accent); }
+.gt .gt-meta { display: flex; gap: 14px; min-width: 0; color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; }
+.gt .gt-meta b { color: var(--ink); font-weight: 600; }
+.gt .gt-meta .dealer { overflow: hidden; text-overflow: ellipsis; }
+.gt .gt-sp { flex: 1; }
+.gt .gt-mini { display: flex; gap: 12px; flex-shrink: 0; font: 600 13px ui-monospace, Menlo, Consolas, monospace; color: var(--muted); }
+.gt .gt-mini span { display: inline-flex; align-items: center; gap: 5px; }
+.gt .gt-mini i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+.gt .gt-mini b { color: var(--ink); }
+.gt .gt-mini b.neg { color: var(--accent); }
+.gt .gt-mini small { font-size: 10px; color: var(--warn); }
+.gt .gt-btn { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; height: 36px; padding: 0 12px; font: 600 13px Inter, sans-serif; color: var(--ink); background: var(--surface); border: 2px solid var(--edge); border-radius: 999px; cursor: pointer; }
+.gt .gt-btn svg { width: 15px; height: 15px; }
+.gt .gt-btn:hover, .gt .gt-btn.on { border-color: var(--accent); }
+.gt .gt-btn.on { color: var(--accent); }
+.gt .gt-btn.leave { color: var(--accent); border-color: rgba(255,106,77,.5); }
+.gt .gt-btn.leave:hover { background: var(--accent); color: var(--bg); }
+
+/* ── Layout ──────────────────────────────────────────────── */
+.gt .gt-body { flex: 1; display: flex; overflow: hidden; min-height: 0; }
+.gt .gt-main { flex: 1; display: flex; flex-direction: column; overflow: hidden; min-width: 0; }
+.gt .gt-area { flex: 1; position: relative; min-height: 0; overflow: hidden; }
+.gt .gt-scroll { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; scrollbar-width: thin; scrollbar-color: rgba(243,237,227,.15) transparent; }
+
+/* ── Player panel (left column on desktop, row on narrow screens) ── */
+.gt .gt-me { width: 180px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 20px 14px; border-right: 1px solid var(--line); }
+.gt .gt-me.row { width: auto; flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 8px 10px; border-right: 0; border-bottom: 1px solid var(--line); }
+.gt .gt-me .who { text-align: center; }
+.gt .gt-me.row .who { text-align: left; }
+.gt .gt-me .pname { font-weight: 600; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gt .gt-me .ptag { color: var(--muted); font-size: 12px; }
+.gt .gt-pill { font: 600 12px Inter, sans-serif; color: var(--bg); background: var(--accent); border-radius: 999px; padding: 4px 12px; white-space: nowrap; }
+.gt .gt-pill.wait { background: var(--raised); color: var(--muted); }
+.gt .gt-bw { width: 100%; display: grid; grid-template-columns: 1fr 1fr; text-align: center; background: var(--surface); border: 2px solid var(--edge); border-radius: 14px; padding: 8px 4px; }
+.gt .gt-me.row .gt-bw { width: auto; gap: 12px; padding: 4px 12px; border-radius: 12px; }
+.gt .gt-bw span, .gt .gt-score span { display: block; font-size: 11px; color: var(--muted); }
+.gt .gt-bw b { font: 800 22px/1.1 Fraunces, Georgia, serif; }
+.gt .gt-me.row .gt-bw b { font-size: 18px; }
+.gt .gt-score { text-align: center; }
+.gt .gt-score b { font: 800 30px/1.05 Fraunces, Georgia, serif; color: var(--accent); }
+.gt .gt-me.row .gt-score b { font-size: 22px; }
+.gt .gt-score small { font: 600 11px Inter, sans-serif; color: var(--warn); margin-left: 3px; }
+
+/* ── Avatars ─────────────────────────────────────────────── */
+.gt .gt-av { position: relative; flex-shrink: 0; border-radius: 50%; display: grid; place-items: center; font-family: Fraunces, Georgia, serif; font-weight: 800; background: var(--surface); border: 2px solid var(--ink); }
+.gt .gt-av.me { width: 64px; height: 64px; font-size: 26px; box-shadow: 3px 3px 0 var(--accent); }
+.gt .gt-me.row .gt-av.me { width: 44px; height: 44px; font-size: 18px; }
+.gt .gt-av.opp { width: 40px; height: 40px; font-size: 16px; box-shadow: 2px 2px 0 var(--muted); cursor: pointer; }
+.gt .gt-av.opp.compact { width: 28px; height: 28px; font-size: 12px; }
+.gt .gt-av.turn { animation: gt-glow 1.6s ease-in-out infinite; }
+.gt .gt-av.opp.turn { border-color: var(--accent); }
+@keyframes gt-glow { 50% { box-shadow: 3px 3px 0 var(--accent), 0 0 0 6px rgba(255,106,77,.18); } }
+.gt .gt-d { position: absolute; top: -4px; right: -6px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--bg); font: 700 10px Inter, sans-serif; }
+.gt .gt-av.opp .gt-d { width: 15px; height: 15px; font-size: 8px; top: -3px; right: -4px; }
+.gt .gt-av.opp.compact .gt-d { width: 12px; height: 12px; font-size: 7px; }
+
+/* ── Opponent seats ──────────────────────────────────────── */
+.gt .gt-seat { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.gt .gt-fan { position: relative; height: 26px; margin-bottom: 1px; }
+.gt .gt-fan > div { position: absolute; top: 0; transform-origin: bottom center; }
+.gt .gt-chip { text-align: center; background: var(--surface); border: 2px solid var(--edge); border-radius: 10px; padding: 2px 8px; cursor: pointer; }
+.gt .gt-chip.turn { border-color: var(--accent); }
+.gt .gt-chip .n { font-weight: 600; font-size: 12px; white-space: nowrap; }
+.gt .gt-chip.compact { padding: 1px 5px; border-radius: 8px; }
+.gt .gt-chip.compact .n { font-size: 10px; }
+.gt .gt-chip .bw { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.gt .gt-chip .bw b { color: var(--ink); font-weight: 600; }
+.gt .gt-pop { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 6px; z-index: 50; min-width: 130px; white-space: nowrap; background: var(--surface); border: 2px solid var(--ink); border-radius: 12px; box-shadow: 3px 3px 0 var(--accent); padding: 8px 12px; animation: gt-in .15s ease; cursor: pointer; }
+.gt .gt-pop .t { font: 800 14px Fraunces, Georgia, serif; margin-bottom: 4px; }
+.gt .gt-pop .r { font-size: 12px; color: var(--muted); }
+.gt .gt-pop .r b { color: var(--ink); font-weight: 600; }
+.gt .gt-pop .team { margin-top: 6px; padding-top: 5px; border-top: 1px dashed var(--edge); }
+.gt .gt-pop .team > span { display: block; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 2px; }
+
+/* ── Felt table ──────────────────────────────────────────── */
+.gt .gt-felt { position: relative; flex-shrink: 0; border-radius: 28px; border: 2px solid var(--ink); box-shadow: 7px 7px 0 var(--accent); background: radial-gradient(ellipse at 50% 42%, #33302b 0, #26231f 45%, #1c1a17 100%); }
+.gt .gt-felt.compact { border-radius: 18px; box-shadow: 5px 5px 0 var(--accent); }
+.gt .gt-felt::before { content: ""; position: absolute; inset: 18px; border: 1.5px dashed rgba(243,237,227,.16); border-radius: 18px; pointer-events: none; }
+.gt .gt-felt.compact::before { inset: 10px; border-radius: 12px; }
+.gt .gt-felt::after { content: "♠"; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font: 180px/1 Georgia, serif; color: rgba(243,237,227,.04); pointer-events: none; }
+.gt .gt-felt.compact::after { font-size: 110px; }
+.gt .gt-slot { position: absolute; z-index: 4; }
+.gt .gt-tcard { animation: gt-play .32s cubic-bezier(.175,.885,.32,1.275) forwards; }
+.gt .gt-prompt { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 2; pointer-events: none; white-space: nowrap; font: 600 15px Inter, sans-serif; padding: 9px 18px; border-radius: 999px; background: var(--bg); border: 2px solid var(--accent); color: var(--ink); }
+.gt .gt-prompt b { color: var(--accent); }
+.gt .gt-prompt.quiet { border-color: var(--edge); color: var(--muted); }
+.gt .gt-prompt.compact { font-size: 13px; padding: 6px 12px; }
+
+/* ── Overlays ────────────────────────────────────────────── */
+.gt .gt-overlay { position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; overflow-y: auto; background: rgba(19,17,15,.88); padding: 16px; }
+.gt .gt-overlay.top { align-items: flex-start; padding-top: 24px; }
+.gt .gt-overlay.compact { padding: 6px; }
+.gt .gt-scorepop { position: absolute; top: 8px; right: 8px; z-index: 30; max-height: 90%; overflow-y: auto; }
+.gt .gt-catch { position: fixed; inset: 0; }
+
+/* Bid announcement (another player has just bid) */
+.gt .gt-toast-wrap { position: fixed; inset: 0; z-index: 190; display: flex; align-items: center; justify-content: center; background: rgba(19,17,15,.85); }
+.gt .gt-toast { text-align: center; background: var(--surface); border: 2px solid var(--ink); border-radius: 18px; box-shadow: 6px 6px 0 var(--accent); padding: 30px 56px; animation: gt-in .3s ease; }
+.gt .gt-toast.compact { padding: 22px 36px; }
+.gt .gt-toast .gt-av { margin: 0 auto 10px; width: 48px; height: 48px; font-size: 20px; box-shadow: 2px 2px 0 var(--muted); }
+.gt .gt-toast .who { color: var(--muted); font-size: 14px; margin-bottom: 2px; }
+.gt .gt-toast .num { font: 800 64px/1 Fraunces, Georgia, serif; color: var(--accent); }
+.gt .gt-toast.compact .num { font-size: 48px; }
+
+/* "Next trick starting soon" */
+.gt .gt-freeze { position: fixed; left: 50%; transform: translateX(-50%); z-index: 150; pointer-events: none; white-space: nowrap; font-size: 13px; color: var(--muted); background: var(--surface); border: 2px solid var(--edge); border-radius: 999px; padding: 6px 16px; animation: gt-in .25s ease; }
+
+/* Dealer splash between rounds */
+.gt .gt-deal { position: fixed; inset: 0; z-index: 200; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 20px; background: var(--bg); background-image: radial-gradient(var(--line) 1px, transparent 1px); background-size: 22px 22px; }
+.gt .gt-deal .drop { margin-bottom: 26px; animation: gt-drop .65s cubic-bezier(.175,.885,.32,1.275) forwards; }
+.gt .gt-deal .txt { text-align: center; animation: gt-rise .4s .5s ease both; }
+.gt .gt-deal h2 { font: 800 clamp(26px, 6vw, 38px)/1.1 Fraunces, Georgia, serif; margin: 0 0 14px; }
+.gt .gt-deal .chip { display: inline-flex; align-items: center; gap: 12px; text-align: left; background: var(--surface); border: 2px solid var(--ink); border-radius: 16px; box-shadow: 5px 5px 0 var(--accent); padding: 10px 18px; }
+.gt .gt-deal .chip .gt-av { width: 38px; height: 38px; font-size: 16px; box-shadow: none; }
+.gt .gt-deal .chip b { display: block; font-weight: 600; }
+.gt .gt-deal .chip span { font-size: 13px; color: var(--muted); }
+
+/* ── Emoji reactions ─────────────────────────────────────── */
+.gt .gt-emo { position: absolute; left: 12px; bottom: 12px; z-index: 35; }
+.gt .gt-emo > button { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; background: var(--surface); border: 2px solid var(--edge); cursor: pointer; }
+.gt .gt-emo > button:hover, .gt .gt-emo > button.on { border-color: var(--accent); }
+.gt .gt-emo.compact { left: 6px; bottom: 6px; }
+.gt .gt-emo.compact > button { width: 36px; height: 36px; font-size: 18px; }
+.gt .gt-tray { position: absolute; left: 0; bottom: 52px; z-index: 35; display: flex; gap: 4px; padding: 6px; white-space: nowrap; background: var(--surface); border: 2px solid var(--ink); border-radius: 999px; box-shadow: 3px 3px 0 var(--accent); animation: gt-in .15s ease; }
+.gt .gt-emo.compact .gt-tray { bottom: 44px; gap: 2px; padding: 4px; }
+.gt .gt-tray button { width: 38px; height: 38px; border: 0; border-radius: 50%; background: none; font-size: 22px; line-height: 1; cursor: pointer; }
+.gt .gt-emo.compact .gt-tray button { width: 32px; height: 32px; font-size: 19px; }
+.gt .gt-tray button:hover { background: var(--raised); }
+.gt .gt-react { position: absolute; left: 50%; transform: translateX(-50%); z-index: 50; pointer-events: none; animation: gt-pop .5s cubic-bezier(.175,.885,.32,1.275) forwards; }
+.gt .gt-react > div { line-height: 1; filter: drop-shadow(0 4px 12px rgba(0,0,0,.6)); animation: gt-float 1.5s ease-in-out .5s infinite; }
+
+/* ── Hand ────────────────────────────────────────────────── */
+.gt .gt-hand { flex-shrink: 0; position: relative; overflow: hidden; border-top: 1px solid var(--line); background: rgba(19,17,15,.92); padding: 6px 0 10px; }
+.gt .gt-hand.compact { padding: 4px 0 6px; }
+.gt .gt-tip { margin: 0 0 2px; height: 18px; text-align: center; color: var(--muted); font-size: 13px; }
+.gt .gt-tip.go { color: var(--ink); }
+.gt .gt-tip b { color: var(--accent); font-weight: 600; }
+.gt .gt-hand.compact .gt-tip { height: 16px; font-size: 12px; }
+.gt .gt-handrow { display: flex; align-items: flex-end; gap: 8px; overflow-x: auto; overflow-y: visible; padding: 20px 16px 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.gt .gt-handrow::-webkit-scrollbar { display: none; }
+.gt .gt-hand.compact .gt-handrow { gap: 5px; padding: 18px 10px 2px; }
+/* Centre the hand when it fits, scroll from the left edge when it doesn't */
+.gt .gt-handrow > :first-child { margin-left: auto; }
+.gt .gt-handrow > :last-child { margin-right: auto; }
+.gt .gt-handrow > div { flex-shrink: 0; animation: gt-deal-in .25s ease both; }
+
+/* ── Animations ──────────────────────────────────────────── */
+@keyframes gt-in { from { opacity: 0; transform: scale(.9); } }
+@keyframes gt-play { 0% { transform: translateY(-28px) scale(.6) rotate(-10deg); opacity: 0; } 65% { transform: translateY(2px) scale(1.05) rotate(1deg); opacity: 1; } 100% { transform: none; opacity: 1; } }
+@keyframes gt-deal-in { from { opacity: 0; transform: translateY(14px); } }
+@keyframes gt-drop { 0% { transform: scale(.15) rotate(-30deg) translateY(-60px); opacity: 0; } 55% { transform: scale(1.14) rotate(5deg) translateY(-5px); opacity: 1; } 80% { transform: scale(.97) rotate(-1deg) translateY(2px); } 100% { transform: none; opacity: 1; } }
+@keyframes gt-rise { from { opacity: 0; transform: translateY(16px); } }
+@keyframes gt-pop {
+  0% { transform: translateX(-50%) scale(0) translateY(10px); opacity: 0; }
+  30% { transform: translateX(-50%) scale(1.35) translateY(-8px); opacity: 1; }
+  50% { transform: translateX(-50%) scale(.9) translateY(-4px); opacity: 1; }
+  65% { transform: translateX(-50%) scale(1.12) translateY(-6px); opacity: 1; }
+  80% { transform: translateX(-50%) scale(.97) translateY(-5px); opacity: 1; }
+  100% { transform: translateX(-50%) scale(1) translateY(-5px); opacity: 1; }
+}
+@keyframes gt-float { 0%, 100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-3px) rotate(5deg); } 50% { transform: translateY(-1px); } 75% { transform: translateY(-3px) rotate(-5deg); } }
+
+@media (max-width: 760px) {
+  .gt .gt-bar { gap: 8px; padding: 0 10px; }
+  .gt .gt-logo { font-size: 15px; padding: 3px 10px; box-shadow: 2px 2px 0 var(--accent); }
+  .gt .gt-btn { height: 34px; padding: 0 10px; }
+}
+@media (max-width: 499px) {
+  .gt .gt-meta .dealer { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gt .gt-av.turn, .gt .gt-tcard, .gt .gt-handrow > div, .gt .gt-deal .drop, .gt .gt-deal .txt,
+  .gt .gt-react, .gt .gt-react > div, .gt .gt-toast, .gt .gt-freeze, .gt .gt-tray, .gt .gt-pop { animation: none; }
+}

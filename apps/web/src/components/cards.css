@@ -1,0 +1,46 @@
+/* Playing cards: cream face, Fraunces ranks, orange-striped backs. */
+
+.pc {
+  position: relative;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  background: var(--card);
+  color: #1b1815;
+  border: 1px solid #d8cfbf;
+  box-shadow: 2px 3px 0 rgba(0, 0, 0, .35);
+  font-family: Fraunces, Georgia, serif;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .15s ease, box-shadow .15s ease, opacity .15s ease;
+}
+.pc.red { color: var(--red); }
+
+.pc-c { position: absolute; display: flex; flex-direction: column; align-items: center; line-height: .95; font-weight: 800; }
+.pc-c i { font-style: normal; }
+.pc-b { transform: rotate(180deg); }
+.pc-m { position: absolute; inset: 0; display: grid; place-items: center; line-height: 1; }
+
+/* Interaction (hand cards) */
+.pc.clickable { cursor: pointer; }
+.pc.clickable:hover { transform: translateY(-6px); }
+.pc.sel { transform: translateY(-16px); box-shadow: 0 0 0 3px var(--accent), 2px 6px 0 rgba(0, 0, 0, .4); }
+.pc.sel:hover { transform: translateY(-16px); }
+.pc.dim { opacity: .4; cursor: not-allowed; }
+
+/* The card that won the trick */
+.pc.win { box-shadow: 0 0 0 3px var(--accent), 2px 3px 0 rgba(0, 0, 0, .35); }
+
+/* Face-down card */
+.pc-back {
+  flex-shrink: 0;
+  box-sizing: border-box;
+  border: 2px solid var(--card);
+  background: repeating-linear-gradient(45deg, #c8432b 0 4px, #ff6a4d 4px 8px);
+  box-shadow: 1px 2px 0 rgba(0, 0, 0, .4);
+}
+
+.pc-back.tiny { border-width: 1.5px; background: repeating-linear-gradient(45deg, #c8432b 0 2px, #ff6a4d 2px 4px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .pc { transition: none; }
+}
