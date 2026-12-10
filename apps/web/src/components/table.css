@@ -18,7 +18,7 @@
 .gt :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 /* ── Top bar ─────────────────────────────────────────────── */
-.gt .gt-bar { display: flex; align-items: center; gap: 14px; padding: 0 16px; flex-shrink: 0; border-bottom: 1px solid var(--line); background: rgba(19,17,15,.9); }
+.gt .gt-bar { position: relative; display: flex; align-items: center; gap: 14px; padding: 0 16px; flex-shrink: 0; border-bottom: 1px solid var(--line); background: rgba(19,17,15,.9); }
 .gt .gt-logo { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; font: 800 17px Fraunces, Georgia, serif; padding: 4px 12px; border: 2px solid var(--ink); border-radius: 999px; box-shadow: 3px 3px 0 var(--accent); }
 .gt .gt-logo span { color: var(--accent); }
 .gt .gt-meta { display: flex; gap: 14px; min-width: 0; color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; }
@@ -37,6 +37,9 @@
 .gt .gt-btn.on { color: var(--accent); }
 .gt .gt-btn.leave { color: var(--accent); border-color: rgba(255,106,77,.5); }
 .gt .gt-btn.leave:hover { background: var(--accent); color: var(--bg); }
+/* Game timer, centred in the bar */
+.gt .gt-timer { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 13px; background: var(--surface); border: 2px solid var(--edge); border-radius: 999px; font: 600 14px ui-monospace, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; letter-spacing: .04em; color: var(--ink); white-space: nowrap; pointer-events: none; }
+.gt .gt-timer svg { width: 14px; height: 14px; flex-shrink: 0; }
 
 /* ── Layout ──────────────────────────────────────────────── */
 .gt .gt-body { flex: 1; display: flex; overflow: hidden; min-height: 0; }
@@ -45,8 +48,16 @@
 .gt .gt-scroll { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; scrollbar-width: thin; scrollbar-color: rgba(243,237,227,.15) transparent; }
 
 /* ── Player panel (left column on desktop, row on narrow screens) ── */
-.gt .gt-me { width: 180px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 20px 14px; border-right: 1px solid var(--line); }
-.gt .gt-me.row { width: auto; flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 8px 10px; border-right: 0; border-bottom: 1px solid var(--line); }
+.gt .gt-me { width: 180px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 20px 14px 14px; border-right: 1px solid var(--line); overflow-y: auto; }
+.gt .gt-me-main { flex: 1; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+.gt .gt-me.row { width: auto; flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 8px 10px; border-right: 0; border-bottom: 1px solid var(--line); overflow: visible; }
+.gt .gt-me.row .gt-me-main { display: contents; }
+/* Rules tile at the bottom of the player panel */
+.gt .gt-rtile { flex-shrink: 0; width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px 12px; text-align: left; color: var(--ink); background: var(--surface); border: 2px solid var(--edge); border-radius: 14px; cursor: pointer; transition: border-color .12s; }
+.gt .gt-rtile:hover { border-color: var(--accent); }
+.gt .gt-rtile svg { width: 22px; height: 22px; flex-shrink: 0; }
+.gt .gt-rtile b { display: block; font-weight: 600; font-size: 14px; line-height: 1.2; }
+.gt .gt-rtile small { display: block; font-size: 12px; color: var(--muted); }
 .gt .gt-me .who { text-align: center; }
 .gt .gt-me.row .who { text-align: left; }
 .gt .gt-me .pname { font-weight: 600; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -186,6 +197,8 @@
   .gt .gt-bar { gap: 8px; padding: 0 10px; }
   .gt .gt-logo { font-size: 15px; padding: 3px 10px; box-shadow: 2px 2px 0 var(--accent); }
   .gt .gt-btn { height: 34px; padding: 0 10px; }
+  .gt .gt-timer { height: 28px; padding: 0 9px; gap: 5px; font-size: 12px; }
+  .gt .gt-timer svg { width: 12px; height: 12px; }
 }
 @media (max-width: 499px) {
   .gt .gt-meta .dealer { display: none; }

@@ -6,6 +6,8 @@ import { BiddingPanel } from './BiddingPanel';
 import { ScoreBoard } from './ScoreBoard';
 import { useScreenSize } from '../hooks/useScreenSize';
 import { Reactions } from '../hooks/useGame';
+import { getRoomStart } from '../lib/roomTimer';
+import { RulesModal, BookIcon } from './RulesModal';
 import './table.css';
 
 const REACTION_EMOJIS = ['😁', '😂', '😡', '😨', '😭', '🤭', '👍', '😯', '😝'];
@@ -69,6 +71,38 @@ const ScoresIcon = () => (
     <rect x="11" y="6" width="3" height="8" rx="1" fill="#ff6a4d" opacity=".6" />
   </svg>
 );
+
+const ClockIcon = () => (
+  <svg viewBox="0 0 16 16" aria-hidden="true">
+    <circle cx="8" cy="8" r="6.2" fill="none" stroke="#ff6a4d" strokeWidth="1.8" />
+    <path d="M8 4.6V8l2.3 1.5" fill="none" stroke="#ff6a4d" strokeWidth="1.8" strokeLinecap="round" />
+  </svg>
+);
+
+// ─── Game timer ──────────────────────────────────────────────────────────────
+// Counts up from when this browser entered the room (hh:mm:ss). Stops when
+// the game is finished. Re-renders only itself, once a second.
+function GameTimer({ roomId, stopped }: { roomId: string; stopped: boolean }) {
+  const fallbackStart = useRef(Date.now()); // used if the entry time wasn't saved
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (stopped) return;
+    setNow(Date.now());
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [stopped]);
+
+  const start = getRoomStart(roomId) ?? fallbackStart.current;
+  const total = Math.max(0, Math.floor((now - start) / 1000));
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const text = `${pad(Math.floor(total / 3600))}:${pad(Math.floor((total % 3600) / 60))}:${pad(total % 60)}`;
+
+  return (
+    <div className="gt-timer" role="timer" aria-label={`Time in this room: ${text}`} title="Time since you joined this room">
+      <ClockIcon /><span>{text}</span>
+    </div>
+  );
+}
 
 // ─── Dealer Splash ───────────────────────────────────────────────────────────
 function DealerSplash({ dealer, round, onDone }: { dealer?: Player; round: number; onDone: () => void }) {
@@ -184,7 +218,7 @@ function OpponentSeat({ player, state, xy, compact, reaction }: { player: Player
 
 // ─── My panel ─────────────────────────────────────────────────────────────────
 // A column on the left on wide screens; a row above the table on narrow ones.
-function MyPanel({ player, state, isMyTurn, asRow }: { player: Player; state: PublicGameState; isMyTurn: boolean; asRow: boolean }) {
+function MyPanel({ player, state, isMyTurn, asRow, onRules }: { player: Player; state: PublicGameState; isMyTurn: boolean; asRow: boolean; onRules: () => void }) {
   const bid = state.bids[player.id];
   const won = state.completedTricks.filter(t => t.winnerId === player.id).length;
   const isDealer = state.players[state.dealerIndex]?.id === player.id;
@@ -195,6 +229,7 @@ function MyPanel({ player, state, isMyTurn, asRow }: { player: Player; state: Pu
 
   return (
     <aside className={`gt-me${asRow ? ' row' : ''}`}>
+      <div className="gt-me-main">
       <div className={`gt-av me${isMyTurn ? ' turn' : ''}`} style={{ color }}>
         {player.name[0].toUpperCase()}
         {isDealer && <span className="gt-d">D</span>}
@@ -214,6 +249,14 @@ function MyPanel({ player, state, isMyTurn, asRow }: { player: Player; state: Pu
         <span>Score</span>
         <b>{score}</b>{bags > 0 && <small>+{bags}B</small>}
       </div>
+      </div>
+      {/* Rules tile: on narrow screens this lives in the top bar instead */}
+      {!asRow && (
+        <button type="button" className="gt-rtile" onClick={onRules}>
+          <BookIcon />
+          <span><b>Rules</b><small>How to play</small></span>
+        </button>
+      )}
     </aside>
   );
 }
@@ -225,6 +268,7 @@ export function GameTable({ state, onPlayCard, onBid, onNextRound, onLeave, reac
   const [showDealing, setShowDealing] = useState(false);
   const [scoreVisible, setScoreVisible] = useState(false);
   const [emojiPickerOpen, setEmojiPickerOpen] = useState(false);
+  const [showRules, setShowRules] = useState(false);
   const { w, h, isMobile, isTablet } = useScreenSize();
 
   const [cpuBidToast, setCpuBidToast] = useState<{ name: string; bid: number } | null>(null);
@@ -418,6 +462,7 @@ export function GameTable({ state, onPlayCard, onBid, onNextRound, onLeave, reac
           <span className="dealer">Dealer: <b>{state.players[state.dealerIndex]?.name}</b></span>
         </div>
         <div className="gt-sp" />
+        <GameTimer roomId={state.id} stopped={state.phase === 'finished'} />
         {!narrow && (
           <div className="gt-mini" title="Scores">
             {state.teamScores.map((ts, i) => (
@@ -430,6 +475,11 @@ export function GameTable({ state, onPlayCard, onBid, onNextRound, onLeave, reac
             ))}
           </div>
         )}
+        {narrow && (
+          <button type="button" className="gt-btn" onClick={() => setShowRules(true)} aria-label="Rules">
+            <BookIcon />
+          </button>
+        )}
         <button type="button" className={`gt-btn${showScore ? ' on' : ''}`} onClick={() => setShowScore(s => !s)} aria-label="Scores">
           <ScoresIcon />{!isMobile && (showScore ? 'Hide' : 'Scores')}
         </button>
@@ -440,7 +490,7 @@ export function GameTable({ state, onPlayCard, onBid, onNextRound, onLeave, reac
 
       {/* ── Body ── */}
       <div className="gt-body" style={{ flexDirection: narrow ? 'column' : 'row' }}>
-        {myPlayer && <MyPanel player={myPlayer} state={state} isMyTurn={isMyTurn} asRow={narrow} />}
+        {myPlayer && <MyPanel player={myPlayer} state={state} isMyTurn={isMyTurn} asRow={narrow} onRules={() => setShowRules(true)} />}
 
         <div className="gt-main">
 
@@ -557,6 +607,8 @@ export function GameTable({ state, onPlayCard, onBid, onNextRound, onLeave, reac
 
         </div>
       </div>
+
+      <RulesModal open={showRules} onClose={() => setShowRules(false)} />
     </div>
   );
 }

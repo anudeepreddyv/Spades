@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { PublicGameState, BidValue, GameConfig } from '@spades/shared';
 import { getSocket } from '../lib/socket';
+import { markRoomStart, clearRoomStart } from '../lib/roomTimer';
 
 export interface GameSession {
   roomId: string | null;
@@ -59,6 +60,7 @@ export function useGame() {
 
     const onJoinedRoom = (roomId: string, playerId: string) => {
       rejoinPending.current = false;
+      markRoomStart(roomId); // starts the in-game timer (only the first time for this room)
       localStorage.setItem(ROOM_KEY, roomId);
       localStorage.setItem(PLAYER_KEY, playerId);
       setSession(s => ({ ...s, roomId, playerId, error: null }));
@@ -78,6 +80,7 @@ export function useGame() {
         // looking at that game; in the lobby, say nothing.
         localStorage.removeItem(ROOM_KEY);
         localStorage.removeItem(PLAYER_KEY);
+        clearRoomStart();
         setSession(s => ({
           ...s,
           roomId: null,
@@ -170,6 +173,7 @@ export function useGame() {
   const leaveGame = useCallback(() => {
     localStorage.removeItem(ROOM_KEY);
     localStorage.removeItem(PLAYER_KEY);
+    clearRoomStart();
     setSession({ roomId: null, playerId: null, gameState: null, error: null, connected: getSocket().connected });
   }, []);
 
