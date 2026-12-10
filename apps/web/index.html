@@ -4,6 +4,19 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#13110f" />
+    <script>
+      // Apply the saved colour theme before the first paint (no flash of Ember)
+      (function () {
+        try {
+          var bg = { ember: '#13110f', nebula: '#110e1c', aurora: '#0a1513', abyss: '#0a1120', solar: '#15120a', mars: '#170d0f' };
+          var t = localStorage.getItem('theme');
+          if (t && bg[t]) {
+            document.documentElement.setAttribute('data-theme', t);
+            document.querySelector('meta[name="theme-color"]').setAttribute('content', bg[t]);
+          }
+        } catch (e) {}
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />

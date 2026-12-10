@@ -63,7 +63,7 @@ export function WaitingRoom({ state, onStartGame, onLeave }: WaitingRoomProps) {
           </div>
           <div className="wr-players">
             {state.players.map(player => {
-              const color = TEAM_COLORS[player.teamIndex] || '#a39a8c';
+              const color = TEAM_COLORS[player.teamIndex] || 'var(--muted)';
               const isMe = player.id === state.myPlayerId;
               return (
                 <div key={player.id} className={`wr-p${isMe ? ' me' : ''}`}>

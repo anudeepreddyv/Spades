@@ -3,7 +3,7 @@
 
 .rm { position: fixed; width: min(820px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); padding: 0; color: var(--ink); background: var(--surface); border: 2px solid var(--ink); border-radius: 18px; box-shadow: 6px 6px 0 var(--accent); overflow: hidden; font: 16px/1.5 Inter, system-ui, sans-serif; }
 .rm[open] { display: flex; flex-direction: column; animation: rm-in .22s ease; }
-.rm::backdrop { background: rgba(10,9,8,.78); backdrop-filter: blur(3px); }
+.rm::backdrop { background: color-mix(in srgb, color-mix(in srgb, var(--bg) 55%, #000) 78%, transparent); backdrop-filter: blur(3px); }
 .rm *, .rm *::before, .rm *::after { box-sizing: border-box; }
 .rm :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 @keyframes rm-in { from { opacity: 0; transform: translateY(10px) scale(.98); } }
@@ -43,7 +43,7 @@
   .rm .rm-qref dl div:nth-child(2) { border-top: 0; }
   /* Dotted line down the middle of the two-column rules and quick reference */
   .rm .rm-list::before,
-  .rm .rm-qref dl::before { content: ""; position: absolute; top: 2px; bottom: 2px; left: 50%; border-left: 2px dotted rgba(163,154,140,.4); pointer-events: none; }
+  .rm .rm-qref dl::before { content: ""; position: absolute; top: 2px; bottom: 2px; left: 50%; border-left: 2px dotted color-mix(in srgb, var(--muted) 40%, transparent); pointer-events: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .rm[open] { animation: none; }

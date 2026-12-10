@@ -37,23 +37,23 @@ function getTeamOptions(count: number): { value: string; numTeams: number; teamS
 // ── Icons (inline SVG, theme colours) ─────────────────────────────────────────
 const RobotIcon = () => (
   <svg viewBox="0 0 64 64" aria-hidden="true">
-    <path d="M32 6v8" stroke="#ff6a4d" strokeWidth="3" strokeLinecap="round" />
-    <circle cx="32" cy="6" r="3.5" fill="#ff6a4d" />
-    <rect x="12" y="14" width="40" height="34" rx="11" fill="#f3ede3" />
-    <rect x="18" y="22" width="28" height="16" rx="8" fill="#13110f" />
-    <circle cx="26" cy="30" r="3.2" fill="#ff6a4d" />
-    <circle cx="38" cy="30" r="3.2" fill="#ff6a4d" />
-    <rect x="6" y="25" width="6" height="12" rx="3" fill="#a39a8c" />
-    <rect x="52" y="25" width="6" height="12" rx="3" fill="#a39a8c" />
-    <rect x="24" y="52" width="16" height="6" rx="3" fill="#a39a8c" />
+    <path d="M32 6v8" style={{ stroke: 'var(--accent)' }} strokeWidth="3" strokeLinecap="round" />
+    <circle cx="32" cy="6" r="3.5" style={{ fill: 'var(--accent)' }} />
+    <rect x="12" y="14" width="40" height="34" rx="11" style={{ fill: 'var(--ink)' }} />
+    <rect x="18" y="22" width="28" height="16" rx="8" style={{ fill: 'var(--bg)' }} />
+    <circle cx="26" cy="30" r="3.2" style={{ fill: 'var(--accent)' }} />
+    <circle cx="38" cy="30" r="3.2" style={{ fill: 'var(--accent)' }} />
+    <rect x="6" y="25" width="6" height="12" rx="3" style={{ fill: 'var(--muted)' }} />
+    <rect x="52" y="25" width="6" height="12" rx="3" style={{ fill: 'var(--muted)' }} />
+    <rect x="24" y="52" width="16" height="6" rx="3" style={{ fill: 'var(--muted)' }} />
   </svg>
 );
 
 const TargetIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
-    <circle cx="12" cy="12" r="10" fill="none" stroke="#ff6a4d" strokeWidth="2" />
-    <circle cx="12" cy="12" r="6" fill="none" stroke="#ff6a4d" strokeWidth="2" />
-    <circle cx="12" cy="12" r="2.4" fill="#ff6a4d" />
+    <circle cx="12" cy="12" r="10" fill="none" style={{ stroke: 'var(--accent)' }} strokeWidth="2" />
+    <circle cx="12" cy="12" r="6" fill="none" style={{ stroke: 'var(--accent)' }} strokeWidth="2" />
+    <circle cx="12" cy="12" r="2.4" style={{ fill: 'var(--accent)' }} />
   </svg>
 );
 
@@ -64,9 +64,9 @@ const BouncingSpade = () => (
     <svg className="lb-mark" viewBox="0 0 64 64">
       <defs>
         <radialGradient id="lb-spade-shade" cx="35%" cy="30%">
-          <stop offset="0" stopColor="#fff8ef" />
-          <stop offset=".5" stopColor="#f3ede3" />
-          <stop offset="1" stopColor="#b8ad9d" />
+          <stop offset="0" style={{ stopColor: 'color-mix(in srgb, var(--ink) 60%, #fff)' }} />
+          <stop offset=".5" style={{ stopColor: 'var(--ink)' }} />
+          <stop offset="1" style={{ stopColor: 'color-mix(in srgb, var(--ink) 74%, var(--bg))' }} />
         </radialGradient>
       </defs>
       <path d="M32 4C42 17 56 25 56 38a11 11 0 0 1-19 7.5c1 7 3.5 11 8 14H19c4.5-3 7-7 8-14A11 11 0 0 1 8 38C8 25 22 17 32 4z" fill="url(#lb-spade-shade)" />

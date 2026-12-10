@@ -48,7 +48,7 @@
 .sb .sb-results { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
 .sb .sb-res { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--bg); border: 2px solid var(--edge); border-radius: 14px; padding: 10px 14px; }
 .sb.compact .sb-res { padding: 8px 10px; }
-.sb .sb-res.me { border-color: rgba(255,106,77,.55); }
+.sb .sb-res.me { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
 .sb .sb-res .name { font-weight: 600; font-size: 14px; }
 .sb .sb-you { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: var(--accent); color: var(--bg); font: 600 10px Inter, sans-serif; vertical-align: 2px; }
 .sb .sb-res .bw { font-size: 12px; color: var(--muted); margin-top: 1px; }
@@ -62,7 +62,7 @@
 .sb .sb-win.mine { border-color: var(--accent); }
 
 /* History table */
-.sb .sb-tablewrap { overflow: auto; max-height: 320px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); scrollbar-width: thin; scrollbar-color: rgba(243,237,227,.15) transparent; }
+.sb .sb-tablewrap { overflow: auto; max-height: 320px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ink) 15%, transparent) transparent; }
 .sb.compact .sb-tablewrap { max-height: 210px; }
 .sb table { width: 100%; border-collapse: collapse; }
 .sb th, .sb td { padding: 6px 8px; text-align: center; white-space: nowrap; }
@@ -73,9 +73,9 @@
 .sb.compact td { font-size: 10px; }
 .sb .rn { text-align: left; position: sticky; left: 0; z-index: 1; background: var(--bg); color: var(--muted); }
 .sb th.rn { z-index: 3; }
-.sb tbody tr:nth-child(even) td { background: #181512; }
+.sb tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--bg) 55%, var(--surface)); }
 /* Dotted line between players' column pairs (same style as the Rules popup) */
-.sb th.grp, .sb td.grp { border-left: 2px dotted rgba(163,154,140,.4); }
+.sb th.grp, .sb td.grp { border-left: 2px dotted color-mix(in srgb, var(--muted) 40%, transparent); }
 .sb .slash { color: var(--edge); }
 .sb .dash { color: var(--edge); }
 .sb tr.total td { border-top: 2px dashed var(--edge); border-bottom: 0; background: var(--surface); position: sticky; bottom: 0; z-index: 1; }
@@ -110,7 +110,7 @@
 .wr .wr-ph span { color: var(--muted); font-size: 12px; }
 .wr .wr-players { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 18px; }
 .wr .wr-p { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 9px 10px; border-radius: 14px; background: var(--bg); border: 2px solid var(--edge); }
-.wr .wr-p.me { border-color: rgba(255,106,77,.55); }
+.wr .wr-p.me { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
 .wr .wr-p.empty { border-style: dashed; border-color: var(--line); }
 .wr .wr-av { width: 34px; height: 34px; flex-shrink: 0; border-radius: 50%; display: grid; place-items: center; font: 800 14px Fraunces, Georgia, serif; background: var(--surface); border: 2px solid var(--ink); }
 .wr .wr-p.empty .wr-av { border: 2px dashed var(--edge); color: var(--edge); background: none; font-family: Inter, sans-serif; }
@@ -122,7 +122,7 @@
 .wr .wr-dot { width: 8px; height: 8px; flex-shrink: 0; border-radius: 50%; }
 .wr .wr-cta { width: 100%; font: 600 16px Inter, sans-serif; color: var(--bg); background: var(--accent); border: 2px solid var(--accent); border-radius: 999px; min-height: 50px; cursor: pointer; transition: transform .12s, filter .12s; }
 .wr .wr-cta:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
-.wr .wr-cta:disabled { background: var(--raised); border-color: var(--edge); color: #6f675c; cursor: not-allowed; }
+.wr .wr-cta:disabled { background: var(--raised); border-color: var(--edge); color: var(--dim); cursor: not-allowed; }
 .wr .wr-wait { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--muted); font-size: 14px; padding: 12px 0; }
 .wr .wr-wait i { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); animation: wr-pulse 1.2s infinite; }
 @keyframes wr-pulse { 50% { opacity: .3; } }

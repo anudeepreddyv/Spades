@@ -35,11 +35,11 @@
   flex-shrink: 0;
   box-sizing: border-box;
   border: 2px solid var(--card);
-  background: repeating-linear-gradient(45deg, #c8432b 0 4px, #ff6a4d 4px 8px);
+  background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--accent) 78%, #000) 0 4px, var(--accent) 4px 8px);
   box-shadow: 1px 2px 0 rgba(0, 0, 0, .4);
 }
 
-.pc-back.tiny { border-width: 1.5px; background: repeating-linear-gradient(45deg, #c8432b 0 2px, #ff6a4d 2px 4px); }
+.pc-back.tiny { border-width: 1.5px; background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--accent) 78%, #000) 0 2px, var(--accent) 2px 4px); }
 
 @media (prefers-reduced-motion: reduce) {
   .pc { transition: none; }

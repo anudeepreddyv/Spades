@@ -5,9 +5,9 @@ import './rules.css';
 
 export const BookIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M4 4.5C4 3.7 4.7 3 5.5 3H11v16H5.5c-.8 0-1.5.7-1.5 1.5z" fill="#ff6a4d" />
-    <path d="M20 4.5c0-.8-.7-1.5-1.5-1.5H13v16h5.5c.8 0 1.5.7 1.5 1.5z" fill="#ff6a4d" opacity=".75" />
-    <path d="M6.5 7h3M6.5 10h3M14.5 7h3M14.5 10h3" stroke="#13110f" strokeWidth="1.3" strokeLinecap="round" />
+    <path d="M4 4.5C4 3.7 4.7 3 5.5 3H11v16H5.5c-.8 0-1.5.7-1.5 1.5z" style={{ fill: 'var(--accent)' }} />
+    <path d="M20 4.5c0-.8-.7-1.5-1.5-1.5H13v16h5.5c.8 0 1.5.7 1.5 1.5z" style={{ fill: 'var(--accent)' }} opacity=".75" />
+    <path d="M6.5 7h3M6.5 10h3M14.5 7h3M14.5 10h3" style={{ stroke: 'var(--bg)' }} strokeWidth="1.3" strokeLinecap="round" />
   </svg>
 );
 

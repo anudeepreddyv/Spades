@@ -21,7 +21,7 @@
 .lb .lb-home:hover { color: var(--accent); }
 .lb .lb-brand { display: inline-flex; align-items: center; gap: 7px; font: 600 15px Fraunces, Georgia, serif; color: var(--muted); }
 .lb .lb-home:hover .lb-brand { color: var(--ink); }
-.lb .lb-ball { width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 34% 30%, #ffe3d8 0, #ff9a80 12%, #ff6a4d 35%, #b9361a 100%); }
+.lb .lb-ball { width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 34% 30%, color-mix(in srgb, var(--accent) 22%, #fff) 0, color-mix(in srgb, var(--accent) 70%, #fff) 12%, var(--accent) 35%, color-mix(in srgb, var(--accent) 65%, #000) 100%); }
 .lb .lb-rules { display: inline-flex; align-items: center; gap: 8px; font: 600 14px Inter, sans-serif; color: var(--ink); background: var(--surface); border: 2px solid var(--ink); border-radius: 999px; padding: 8px 16px; min-height: 40px; cursor: pointer; }
 .lb .lb-rules svg { width: 18px; height: 18px; }
 .lb .lb-rules:hover { border-color: var(--accent); color: var(--accent); }
@@ -38,7 +38,7 @@
 .lb .lb-markwrap { position: relative; width: 50px; height: 50px; margin: 2px auto 12px; }
 .lb .lb-mark { position: absolute; inset: 0; width: 50px; height: 50px; display: block; transform-origin: 50% 100%; animation: lb-hop 1.15s cubic-bezier(.3, 0, .3, 1) infinite; }
 .lb .lb-mshadow { position: absolute; left: 4px; right: 4px; bottom: -9px; height: 12px; border-radius: 50%; background: radial-gradient(ellipse at center, rgba(0,0,0,.9) 0, rgba(0,0,0,.45) 45%, transparent 72%); animation: lb-shrink 1.15s cubic-bezier(.3, 0, .3, 1) infinite; }
-.lb .lb-mfloor { position: absolute; left: -30px; right: -30px; bottom: -8px; height: 12px; border-radius: 50%; background: radial-gradient(ellipse at center, rgba(255,106,77,.22), transparent 70%); }
+.lb .lb-mfloor { position: absolute; left: -30px; right: -30px; bottom: -8px; height: 12px; border-radius: 50%; background: radial-gradient(ellipse at center, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%); }
 @keyframes lb-hop {
   0% { transform: translateY(0) scale(1, 1); }
   8% { transform: translateY(0) scale(1.18, .8); }
@@ -67,7 +67,7 @@
 .lb .lb-label { display: block; font-weight: 600; font-size: 14px; margin: 0 0 6px; color: var(--ink); }
 .lb .lb-field { width: 100%; font: 16px Inter, sans-serif; color: var(--ink); background: var(--bg); border: 2px solid var(--edge); border-radius: 12px; padding: 10px 14px; min-height: 44px; -webkit-appearance: none; appearance: none; }
 .lb .lb-field:focus { outline: none; border-color: var(--accent); }
-.lb .lb-field::placeholder { color: #6f675c; }
+.lb .lb-field::placeholder { color: var(--dim); }
 .lb .lb-code { letter-spacing: .4em; text-transform: uppercase; text-align: center; font: 700 22px Inter, sans-serif; }
 
 .lb .lb-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 4px; margin: 12px 0 14px; background: var(--bg); border: 2px solid var(--edge); border-radius: 999px; }
@@ -114,9 +114,9 @@
 .lb .lb-cta { width: 100%; font: 600 17px Inter, sans-serif; color: var(--bg); background: var(--accent); border: 2px solid var(--accent); border-radius: 999px; min-height: 50px; cursor: pointer; transition: transform .12s, filter .12s; }
 .lb .lb-cta:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
 .lb .lb-cta:active:not(:disabled) { transform: translateY(1px); }
-.lb .lb-cta:disabled { background: var(--raised); border-color: var(--edge); color: #6f675c; cursor: not-allowed; }
+.lb .lb-cta:disabled { background: var(--raised); border-color: var(--edge); color: var(--dim); cursor: not-allowed; }
 
-.lb .lb-error { margin-top: 14px; padding: 10px 12px; border-radius: 12px; background: rgba(255,106,77,.1); border: 1px solid rgba(255,106,77,.45); color: var(--accent); font-size: 14px; text-align: center; }
+.lb .lb-error { margin-top: 14px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--accent) 10%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); color: var(--accent); font-size: 14px; text-align: center; }
 
 .lb .lb-foot { position: relative; z-index: 1; text-align: center; color: var(--muted); font-size: 13px; padding: 8px 20px 12px; margin: 0; }
 .lb .lb-link { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }

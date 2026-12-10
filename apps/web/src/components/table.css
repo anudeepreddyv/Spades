@@ -18,7 +18,7 @@
 .gt :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 /* ── Top bar ─────────────────────────────────────────────── */
-.gt .gt-bar { position: relative; display: flex; align-items: center; gap: 14px; padding: 0 16px; flex-shrink: 0; border-bottom: 1px solid var(--line); background: rgba(19,17,15,.9); }
+.gt .gt-bar { position: relative; display: flex; align-items: center; gap: 14px; padding: 0 16px; flex-shrink: 0; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 90%, transparent); }
 .gt .gt-logo { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; font: 800 17px Fraunces, Georgia, serif; padding: 4px 12px; border: 2px solid var(--ink); border-radius: 999px; box-shadow: 3px 3px 0 var(--accent); }
 .gt .gt-logo span { color: var(--accent); }
 .gt .gt-meta { display: flex; gap: 14px; min-width: 0; color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; }
@@ -35,7 +35,7 @@
 .gt .gt-btn svg { width: 15px; height: 15px; }
 .gt .gt-btn:hover, .gt .gt-btn.on { border-color: var(--accent); }
 .gt .gt-btn.on { color: var(--accent); }
-.gt .gt-btn.leave { color: var(--accent); border-color: rgba(255,106,77,.5); }
+.gt .gt-btn.leave { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 50%, transparent); }
 .gt .gt-btn.leave:hover { background: var(--accent); color: var(--bg); }
 /* Game timer, centred in the bar */
 .gt .gt-timer { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 13px; background: var(--surface); border: 2px solid var(--edge); border-radius: 999px; font: 600 14px ui-monospace, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; letter-spacing: .04em; color: var(--ink); white-space: nowrap; pointer-events: none; }
@@ -45,7 +45,7 @@
 .gt .gt-body { flex: 1; display: flex; overflow: hidden; min-height: 0; }
 .gt .gt-main { flex: 1; display: flex; flex-direction: column; overflow: hidden; min-width: 0; }
 .gt .gt-area { flex: 1; position: relative; min-height: 0; overflow: hidden; }
-.gt .gt-scroll { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; scrollbar-width: thin; scrollbar-color: rgba(243,237,227,.15) transparent; }
+.gt .gt-scroll { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ink) 15%, transparent) transparent; }
 
 /* ── Player panel (left column on desktop, row on narrow screens) ── */
 .gt .gt-me { width: 180px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 20px 14px 14px; border-right: 1px solid var(--line); overflow-y: auto; }
@@ -82,7 +82,7 @@
 .gt .gt-av.opp.compact { width: 28px; height: 28px; font-size: 12px; }
 .gt .gt-av.turn { animation: gt-glow 1.6s ease-in-out infinite; }
 .gt .gt-av.opp.turn { border-color: var(--accent); }
-@keyframes gt-glow { 50% { box-shadow: 3px 3px 0 var(--accent), 0 0 0 6px rgba(255,106,77,.18); } }
+@keyframes gt-glow { 50% { box-shadow: 3px 3px 0 var(--accent), 0 0 0 6px color-mix(in srgb, var(--accent) 18%, transparent); } }
 .gt .gt-d { position: absolute; top: -4px; right: -6px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--bg); font: 700 10px Inter, sans-serif; }
 .gt .gt-av.opp .gt-d { width: 15px; height: 15px; font-size: 8px; top: -3px; right: -4px; }
 .gt .gt-av.opp.compact .gt-d { width: 12px; height: 12px; font-size: 7px; }
@@ -106,11 +106,11 @@
 .gt .gt-pop .team > span { display: block; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 2px; }
 
 /* ── Felt table ──────────────────────────────────────────── */
-.gt .gt-felt { position: relative; flex-shrink: 0; border-radius: 28px; border: 2px solid var(--ink); box-shadow: 7px 7px 0 var(--accent); background: radial-gradient(ellipse at 50% 42%, #33302b 0, #26231f 45%, #1c1a17 100%); }
+.gt .gt-felt { position: relative; flex-shrink: 0; border-radius: 28px; border: 2px solid var(--ink); box-shadow: 7px 7px 0 var(--accent); background: radial-gradient(ellipse at 50% 42%, var(--felt-hi) 0, var(--felt-mid) 45%, var(--felt-lo) 100%); }
 .gt .gt-felt.compact { border-radius: 18px; box-shadow: 5px 5px 0 var(--accent); }
-.gt .gt-felt::before { content: ""; position: absolute; inset: 18px; border: 1.5px dashed rgba(243,237,227,.16); border-radius: 18px; pointer-events: none; }
+.gt .gt-felt::before { content: ""; position: absolute; inset: 18px; border: 1.5px dashed color-mix(in srgb, var(--ink) 16%, transparent); border-radius: 18px; pointer-events: none; }
 .gt .gt-felt.compact::before { inset: 10px; border-radius: 12px; }
-.gt .gt-felt::after { content: "♠"; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font: 180px/1 Georgia, serif; color: rgba(243,237,227,.04); pointer-events: none; }
+.gt .gt-felt::after { content: "♠"; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font: 180px/1 Georgia, serif; color: color-mix(in srgb, var(--ink) 4%, transparent); pointer-events: none; }
 .gt .gt-felt.compact::after { font-size: 110px; }
 .gt .gt-slot { position: absolute; z-index: 4; }
 .gt .gt-tcard { animation: gt-play .32s cubic-bezier(.175,.885,.32,1.275) forwards; }
@@ -120,14 +120,14 @@
 .gt .gt-prompt.compact { font-size: 13px; padding: 6px 12px; }
 
 /* ── Overlays ────────────────────────────────────────────── */
-.gt .gt-overlay { position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; overflow-y: auto; background: rgba(19,17,15,.88); padding: 16px; }
+.gt .gt-overlay { position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; overflow-y: auto; background: color-mix(in srgb, var(--bg) 88%, transparent); padding: 16px; }
 .gt .gt-overlay.top { align-items: flex-start; padding-top: 24px; }
 .gt .gt-overlay.compact { padding: 6px; }
 .gt .gt-scorepop { position: absolute; top: 8px; right: 8px; z-index: 30; max-height: 90%; overflow-y: auto; }
 .gt .gt-catch { position: fixed; inset: 0; }
 
 /* Bid announcement (another player has just bid) */
-.gt .gt-toast-wrap { position: fixed; inset: 0; z-index: 190; display: flex; align-items: center; justify-content: center; background: rgba(19,17,15,.85); }
+.gt .gt-toast-wrap { position: fixed; inset: 0; z-index: 190; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--bg) 85%, transparent); }
 .gt .gt-toast { text-align: center; background: var(--surface); border: 2px solid var(--ink); border-radius: 18px; box-shadow: 6px 6px 0 var(--accent); padding: 30px 56px; animation: gt-in .3s ease; }
 .gt .gt-toast.compact { padding: 22px 36px; }
 .gt .gt-toast .gt-av { margin: 0 auto 10px; width: 48px; height: 48px; font-size: 20px; box-shadow: 2px 2px 0 var(--muted); }
@@ -163,7 +163,7 @@
 .gt .gt-react > div { line-height: 1; filter: drop-shadow(0 4px 12px rgba(0,0,0,.6)); animation: gt-float 1.5s ease-in-out .5s infinite; }
 
 /* ── Hand ────────────────────────────────────────────────── */
-.gt .gt-hand { flex-shrink: 0; position: relative; overflow: hidden; border-top: 1px solid var(--line); background: rgba(19,17,15,.92); padding: 6px 0 10px; }
+.gt .gt-hand { flex-shrink: 0; position: relative; overflow: hidden; border-top: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 92%, transparent); padding: 6px 0 10px; }
 .gt .gt-hand.compact { padding: 4px 0 6px; }
 .gt .gt-tip { margin: 0 0 2px; height: 18px; text-align: center; color: var(--muted); font-size: 13px; }
 .gt .gt-tip.go { color: var(--ink); }

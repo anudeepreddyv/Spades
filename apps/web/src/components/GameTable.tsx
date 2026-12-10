@@ -34,16 +34,16 @@ function AvText({ text }: { text: string }) {
 
 const ScoresIcon = () => (
   <svg viewBox="0 0 16 16" aria-hidden="true">
-    <rect x="2" y="8" width="3" height="6" rx="1" fill="#ff6a4d" />
-    <rect x="6.5" y="4" width="3" height="10" rx="1" fill="#ff6a4d" opacity=".8" />
-    <rect x="11" y="6" width="3" height="8" rx="1" fill="#ff6a4d" opacity=".6" />
+    <rect x="2" y="8" width="3" height="6" rx="1" style={{ fill: 'var(--accent)' }} />
+    <rect x="6.5" y="4" width="3" height="10" rx="1" style={{ fill: 'var(--accent)' }} opacity=".8" />
+    <rect x="11" y="6" width="3" height="8" rx="1" style={{ fill: 'var(--accent)' }} opacity=".6" />
   </svg>
 );
 
 const ClockIcon = () => (
   <svg viewBox="0 0 16 16" aria-hidden="true">
-    <circle cx="8" cy="8" r="6.2" fill="none" stroke="#ff6a4d" strokeWidth="1.8" />
-    <path d="M8 4.6V8l2.3 1.5" fill="none" stroke="#ff6a4d" strokeWidth="1.8" strokeLinecap="round" />
+    <circle cx="8" cy="8" r="6.2" fill="none" style={{ stroke: 'var(--accent)' }} strokeWidth="1.8" />
+    <path d="M8 4.6V8l2.3 1.5" fill="none" style={{ stroke: 'var(--accent)' }} strokeWidth="1.8" strokeLinecap="round" />
   </svg>
 );
 

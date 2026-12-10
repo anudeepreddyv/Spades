@@ -3,20 +3,48 @@
 @tailwind utilities;
 
 /* ── Design tokens (shared with anudeep.space) ─────────────────────────── */
+/* Eight colours make a theme. Ember is the default; the other themes only
+   override these eight on html[data-theme="..."]. Everything else is mixed
+   from them, so it follows the theme automatically.                        */
 :root {
   color-scheme: dark;
-  --bg: #13110f;
-  --surface: #1e1b18;
-  --raised: #262220;
-  --ink: #f3ede3;
-  --muted: #a39a8c;
-  --line: #2c2823;
-  --edge: #3a352f;
-  --accent: #ff6a4d;
-  --ok: #7fd1a0;
+  --bg: #13110f;        /* page background; also text on accent buttons */
+  --surface: #1e1b18;   /* panels and cards */
+  --ink: #f3ede3;       /* text; thick borders */
+  --muted: #a39a8c;     /* secondary text */
+  --line: #2c2823;      /* hairlines, background dots */
+  --field: #3a352f;     /* input and chip borders */
+  --accent: #ff6a4d;    /* buttons, offset shadows, highlights */
+  --ok: #7fd1a0;        /* success */
+
+  /* Mixed from the eight above */
+  --edge: var(--field);
+  --raised: color-mix(in srgb, var(--surface), var(--ink) 4%);
+  --dim: color-mix(in srgb, var(--muted) 62%, var(--bg));
+  --felt-hi: color-mix(in srgb, var(--surface), var(--ink) 10%);
+  --felt-mid: color-mix(in srgb, var(--surface), var(--ink) 4%);
+  --felt-lo: color-mix(in srgb, var(--surface) 85%, var(--bg));
+
+  /* The same in every theme: score and bag colours, and the cream cards */
   --warn: #e2b93b;
   --red: #d6402a;
   --card: #f6f1e7;
+}
+
+html[data-theme="nebula"] { --bg: #110e1c; --surface: #1b172b; --ink: #eeeaff; --muted: #a29bc8; --line: #262040; --field: #362f55; --accent: #b892ff; --ok: #7fe0c3; }
+html[data-theme="aurora"] { --bg: #0a1513; --surface: #11201d; --ink: #e3f6ef; --muted: #8db5a9; --line: #1a2e2a; --field: #27423c; --accent: #3de0a0; --ok: #ffe08a; }
+html[data-theme="abyss"]  { --bg: #0a1120; --surface: #121b2e; --ink: #e6eefb; --muted: #8a9bbb; --line: #1a2640; --field: #283756; --accent: #4cc6ff; --ok: #7fe0a0; }
+html[data-theme="solar"]  { --bg: #15120a; --surface: #201b10; --ink: #f7f0dc; --muted: #b5a77f; --line: #2a2414; --field: #3d351e; --accent: #ffc23d; --ok: #9be08a; }
+html[data-theme="mars"]   { --bg: #170d0f; --surface: #231417; --ink: #f7e8e6; --muted: #b9918d; --line: #2e1a1d; --field: #46272b; --accent: #ff4d61; --ok: #8fe0a8; }
+
+/* While switching themes, colours fade for half a second. This is only on
+   during the switch, so it never interferes with the game's own animations. */
+html.theme-fade,
+html.theme-fade *,
+html.theme-fade *::before,
+html.theme-fade *::after {
+  transition: background-color .5s ease, color .5s ease, border-color .5s ease,
+              box-shadow .5s ease, fill .5s ease, stroke .5s ease, stop-color .5s ease !important;
 }
 
 body {

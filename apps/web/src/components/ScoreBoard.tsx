@@ -10,7 +10,7 @@ interface ScoreBoardProps {
 }
 
 const TEAM_COLORS = ['#93c5fd', '#fca5a5', '#86efac', '#fde68a', '#c4b5fd', '#f9a8d4', '#6ee7b7'];
-const ME_COLOR = '#ff6a4d';
+const ME_COLOR = 'var(--accent)';
 
 
 function getShortName(name: string, max: number): string {
@@ -19,17 +19,17 @@ function getShortName(name: string, max: number): string {
 
 const TrophyIcon = () => (
   <svg className="sb-mark" viewBox="0 0 64 64" aria-hidden="true">
-    <path d="M18 8h28v14c0 9-6 16-14 16s-14-7-14-16z" fill="#ff6a4d" />
-    <path d="M18 13H9c0 9 4 14 11 15M46 13h9c0 9-4 14-11 15" fill="none" stroke="#ff6a4d" strokeWidth="4" strokeLinecap="round" />
-    <path d="M24 14c0 6 2 10 5 12" stroke="#ffd2c6" strokeWidth="3" strokeLinecap="round" opacity=".7" />
-    <rect x="28" y="37" width="8" height="10" fill="#f3ede3" />
-    <rect x="19" y="47" width="26" height="8" rx="3" fill="#f3ede3" />
+    <path d="M18 8h28v14c0 9-6 16-14 16s-14-7-14-16z" style={{ fill: 'var(--accent)' }} />
+    <path d="M18 13H9c0 9 4 14 11 15M46 13h9c0 9-4 14-11 15" fill="none" style={{ stroke: 'var(--accent)' }} strokeWidth="4" strokeLinecap="round" />
+    <path d="M24 14c0 6 2 10 5 12" style={{ stroke: 'color-mix(in srgb, var(--accent) 30%, #fff)' }} strokeWidth="3" strokeLinecap="round" opacity=".7" />
+    <rect x="28" y="37" width="8" height="10" style={{ fill: 'var(--ink)' }} />
+    <rect x="19" y="47" width="26" height="8" rx="3" style={{ fill: 'var(--ink)' }} />
   </svg>
 );
 
 const SpadeMark = () => (
   <svg className="sb-mark" viewBox="0 0 64 64" aria-hidden="true">
-    <path d="M32 4C42 17 56 25 56 38a11 11 0 0 1-19 7.5c1 7 3.5 11 8 14H19c4.5-3 7-7 8-14A11 11 0 0 1 8 38C8 25 22 17 32 4z" fill="#f3ede3" />
+    <path d="M32 4C42 17 56 25 56 38a11 11 0 0 1-19 7.5c1 7 3.5 11 8 14H19c4.5-3 7-7 8-14A11 11 0 0 1 8 38C8 25 22 17 32 4z" style={{ fill: 'var(--ink)' }} />
   </svg>
 );
 
