@@ -8,11 +8,22 @@ const RANK_VALUES: Record<Rank, number> = {
 
 export const TOTAL_ROUNDS = 13;
 
-export function createDeck(): Card[] {
+export const CARDS_PER_DECK = 52;
+
+// One deck covers 4 players for all 13 rounds (4 × 13 = 52). Every extra 4
+// players adds a deck: 5–8 players use 2 decks, 9–12 use 3, and so on.
+export function deckCount(playerCount: number): number {
+  return Math.max(1, Math.ceil((playerCount * TOTAL_ROUNDS) / CARDS_PER_DECK));
+}
+
+// Card ids stay unique across decks: the first deck keeps "A-spades", the
+// second deck's copy is "A-spades-2", the third's "A-spades-3", ...
+export function createDeck(decks = 1): Card[] {
   const deck: Card[] = [];
-  for (const suit of SUITS)
-    for (const rank of RANKS)
-      deck.push({ suit, rank, id: `${rank}-${suit}` });
+  for (let d = 1; d <= decks; d++)
+    for (const suit of SUITS)
+      for (const rank of RANKS)
+        deck.push({ suit, rank, id: d === 1 ? `${rank}-${suit}` : `${rank}-${suit}-${d}` });
   return deck;
 }
 
@@ -57,7 +68,7 @@ function firstBidder(dealerIndex: number, n: number): number {
 export function dealCards(state: GameState): GameState {
   const n = state.players.length;
   const cardsPerPlayer = state.round;
-  const deck = shuffleDeck(createDeck());
+  const deck = shuffleDeck(createDeck(deckCount(n)));
 
   const hands: Record<string, Card[]> = Object.fromEntries(
     state.players.map(p => [p.id, []])
@@ -145,6 +156,9 @@ export function isValidPlay(state: GameState, playerId: string, cardId: string):
   return getPlayableCards(state, playerId).some(c => c.id === cardId);
 }
 
+// With more than one deck, two identical cards can land in the same trick.
+// First come, first served: a card only takes the lead if it is strictly
+// higher, so the copy played first beats the one played after it.
 function determineTrickWinner(trick: TrickCard[]): string {
   let winner = trick[0];
   for (const tc of trick.slice(1)) {

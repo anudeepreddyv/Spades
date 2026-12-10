@@ -18,10 +18,13 @@ export function teamName(teamIndex: number): string {
 }
 
 /** What goes inside a player's avatar circle: the team tag in team games,
- *  otherwise the first letter of the player's name. */
+ *  "C1", "C2", ... for numbered CPUs, otherwise the first letter of the name. */
 export function avatarText(state: PublicGameState, player?: Player): string {
   if (!player) return '?';
   if (isTeamGame(state)) return teamTag(player.teamIndex);
+  // Numbered CPUs ("CPU 1", "CPU 2", ...) would all show "C", so show "C1", "C2", ...
+  const cpu = /^CPU (\d+)$/.exec(player.name ?? '');
+  if (cpu) return `C${cpu[1]}`;
   return player.name?.[0]?.toUpperCase() ?? '?';
 }
 

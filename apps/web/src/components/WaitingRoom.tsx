@@ -18,8 +18,15 @@ function teamLabel(state: PublicGameState, teamIdx: number): string {
 
 export function WaitingRoom({ state, onStartGame, onLeave }: WaitingRoomProps) {
   const isHost = state.players[0]?.id === state.myPlayerId;
-  const canStart = state.players.length >= 2;
   const spotsLeft = state.config.playerCount - state.players.length;
+  // The game can only start once every seat is filled and everyone is online
+  const offline = state.players.filter(p => !p.connected);
+  const canStart = spotsLeft <= 0 && offline.length === 0;
+  const waitingText = spotsLeft > 0
+    ? `Waiting for ${spotsLeft} more player${spotsLeft !== 1 ? 's' : ''}…`
+    : offline.length > 0
+      ? `Waiting for ${offline.map(p => p.name).join(', ')} to reconnect…`
+      : null;
 
   const modeLabel = {
     individual: 'Individual',
@@ -60,7 +67,7 @@ export function WaitingRoom({ state, onStartGame, onLeave }: WaitingRoomProps) {
               const isMe = player.id === state.myPlayerId;
               return (
                 <div key={player.id} className={`wr-p${isMe ? ' me' : ''}`}>
-                  <div className="wr-av" style={{ color }}>{player.name[0].toUpperCase()}</div>
+                  <div className="wr-av" style={{ color }}>{/^CPU \d+$/.test(player.name) ? `C${player.name.slice(4)}` : player.name[0].toUpperCase()}</div>
                   <div className="info">
                     <div className="n">{player.name}{isMe ? ' (you)' : ''}</div>
                     {state.config.teamMode !== 'individual' && (
@@ -82,10 +89,10 @@ export function WaitingRoom({ state, onStartGame, onLeave }: WaitingRoomProps) {
 
           {isHost ? (
             <button type="button" className="wr-cta" onClick={onStartGame} disabled={!canStart}>
-              {canStart ? `Start game (${state.players.length} players)` : 'Need at least 2 players'}
+              {canStart ? `Start game (${state.players.length} players)` : waitingText}
             </button>
           ) : (
-            <div className="wr-wait"><i />Waiting for the host to start…</div>
+            <div className="wr-wait"><i />{waitingText ?? 'Waiting for the host to start…'}</div>
           )}
         </div>
 

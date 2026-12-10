@@ -101,4 +101,5 @@ export interface ClientToServerEvents {
   play_card: (cardId: string) => void;
   next_round: () => void;
   reaction: (emoji: string) => void;
+  leave_room: () => void;
 }

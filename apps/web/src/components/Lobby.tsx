@@ -13,6 +13,9 @@ interface LobbyProps {
 // Same limits as before
 const MIN_PLAYERS = 2;
 const MAX_PLAYERS = 52;
+// CPU games: you plus 1–9 computer players, everyone for themselves
+const MIN_CPUS = 1;
+const MAX_CPUS = 9;
 
 // Unchanged from the previous version: builds the team formats for a player count
 function getTeamOptions(count: number): { value: string; numTeams: number; teamSize: number; label: string; desc: string }[] {
@@ -75,6 +78,7 @@ const BouncingSpade = () => (
 // ── Lobby ─────────────────────────────────────────────────────────────────────
 export function Lobby({ onCreateRoom, onJoinRoom, error, connected }: LobbyProps) {
   const [name, setName] = useState('');
+  const [cpuCount, setCpuCount] = useState(1);
   const [roomCode, setRoomCode] = useState('');
   const [tab, setTab] = useState<'create' | 'join' | 'cpu'>('create');
   const [playerCountStr, setPlayerCountStr] = useState('4');
@@ -113,7 +117,7 @@ export function Lobby({ onCreateRoom, onJoinRoom, error, connected }: LobbyProps
 
   const handleVsComputer = () => {
     if (!name.trim()) return;
-    onCreateRoom(name.trim(), { vsComputer: true, playerCount: 2, teamMode: 'individual' });
+    onCreateRoom(name.trim(), { vsComputer: true, playerCount: cpuCount + 1, teamMode: 'individual' });
   };
 
   const handleJoin = () => {
@@ -248,8 +252,15 @@ export function Lobby({ onCreateRoom, onJoinRoom, error, connected }: LobbyProps
               <div className="lb-cpuhero">
                 <RobotIcon />
                 <h3>Play vs Computer</h3>
-                <p>1-on-1 match · Full 13 rounds · All rules apply</p>
+                <p>{cpuCount === 1 ? '1-on-1 match · Full 13 rounds · All rules apply' : 'Everyone for themselves · Full 13 rounds'}</p>
               </div>
+              <label className="lb-label" htmlFor="lb-cpus">CPU opponents</label>
+              <div className="lb-stepper">
+                <button type="button" aria-label="Fewer CPU opponents" onClick={() => setCpuCount(c => Math.max(MIN_CPUS, c - 1))} disabled={cpuCount <= MIN_CPUS}>−</button>
+                <input id="lb-cpus" className="lb-count" type="text" value={cpuCount} readOnly aria-label="CPU opponents" />
+                <button type="button" aria-label="More CPU opponents" onClick={() => setCpuCount(c => Math.min(MAX_CPUS, c + 1))} disabled={cpuCount >= MAX_CPUS}>+</button>
+              </div>
+              <p className="lb-hint muted">You + {cpuCount} CPU{cpuCount !== 1 ? 's' : ''} · {cpuCount + 1}-player game</p>
               <div className="lb-cpuai">
                 <TargetIcon />
                 <div><strong>Smart AI opponent</strong><small>Bids based on hand strength · Plays strategically</small></div>

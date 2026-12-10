@@ -25,7 +25,7 @@ const SuitIcon = ({ suit }: { suit: 'spade' | 'club' | 'diamond' | 'heart' }) =>
 
 const RULES: { icon: React.ReactNode; title: string; body: string }[] = [
   { icon: <SuitIcon suit="spade" />, title: 'The basics', body: 'Spades is a trick-taking card game. Predict how many tricks you will win each round. Spades are always trump: they beat every other suit.' },
-  { icon: '13', title: '13 rounds', body: 'Round 1: 1 card each. Round 2: 2 cards each. Up to round 13: 13 cards each.' },
+  { icon: '13', title: '13 rounds', body: 'Round 1: 1 card each, up to 13 cards each in round 13. More than 4 players adds a deck for every 4 extra players. If two identical cards meet in a trick, the one played first wins.' },
   { icon: '?', title: 'Bidding', body: 'Before each round, bid how many tricks you expect to win. You can bid 0 up to how many cards you hold.' },
   { icon: <SuitIcon suit="club" />, title: 'Playing', body: "Follow the led suit if you can. If you can't, play any card, including a spade. The highest card of the led suit wins, unless a spade was played, in which case the highest spade wins. Spades can't be led until broken." },
   { icon: '✓', title: 'Scoring', body: 'Make your bid: +10 × bid. Miss your bid: −10 × bid.' },

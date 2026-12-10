@@ -25,6 +25,7 @@ const io = new Server(httpServer, {
 });
 
 const rooms = new Map<string, GameState>();
+const MAX_CPUS = 9;
 const socketToRoom = new Map<string, string>();
 const socketToPlayer = new Map<string, string>();
 
@@ -45,7 +46,7 @@ function getPublicState(state: GameState, playerId: string) {
 // (the CPU can play the final card of a game inside scheduleComputerAction).
 
 function playerLabel(p: Player): string {
-  return computerPlayers.has(p.id) ? 'CPU' : p.name;
+  return p.name; // CPUs are named "CPU" or "CPU 1", "CPU 2", ...
 }
 
 function checkNotifications(roomId: string, state: GameState) {
@@ -105,6 +106,46 @@ function broadcastState(roomId: string) {
   });
 }
 
+// ── Waiting room seats ────────────────────────────────────────────────────────
+// Before a game starts, a player who leaves gives their seat back. "Leave room"
+// frees it at once; a dropped connection frees it after a grace period, so a
+// quick refresh or a phone locking for a moment doesn't lose the seat.
+
+const WAITING_GRACE_MS = 20_000;
+const pendingRemoval = new Map<string, ReturnType<typeof setTimeout>>(); // playerId -> timer
+
+function cancelPendingRemoval(playerId: string) {
+  const t = pendingRemoval.get(playerId);
+  if (t) { clearTimeout(t); pendingRemoval.delete(playerId); }
+}
+
+// Re-number seats and teams after someone joins or leaves the waiting room,
+// using the same team split the game uses when it starts
+function reseat(state: GameState): GameState {
+  const seated = state.players.map((p, i) => ({ ...p, seatIndex: i }));
+  return {
+    ...state,
+    players: assignTeams(seated, state.config.teamMode, state.config.playerCount, state.config.numTeams),
+  };
+}
+
+function removeFromWaitingRoom(roomId: string, playerId: string) {
+  cancelPendingRemoval(playerId);
+  const state = rooms.get(roomId);
+  if (!state || state.phase !== 'waiting') return;
+  if (!state.players.some(p => p.id === playerId)) return;
+
+  const remaining = state.players.filter(p => p.id !== playerId);
+  // No people left (only CPUs, or nobody): close the room
+  if (!remaining.some(p => !computerPlayers.has(p.id))) {
+    for (const p of remaining) computerPlayers.delete(p.id);
+    rooms.delete(roomId);
+    return;
+  }
+  rooms.set(roomId, reseat({ ...state, players: remaining }));
+  broadcastState(roomId);
+}
+
 function generateRoomCode(): string {
   return Math.random().toString(36).substring(2, 7).toUpperCase();
 }
@@ -156,8 +197,10 @@ io.on('connection', (socket) => {
     const playerId = uuidv4();
     const vsComputer = configPartial.vsComputer ?? false;
 
-    // vs Computer mode forces 2-player individual
-    const playerCount = vsComputer ? 2 : (configPartial.playerCount || 4);
+    // vs Computer: you plus 1–9 CPUs, always individual
+    const playerCount = vsComputer
+      ? Math.min(MAX_CPUS + 1, Math.max(2, Math.floor(Number(configPartial.playerCount) || 2)))
+      : (configPartial.playerCount || 4);
     const teamMode: TeamMode = vsComputer ? 'individual' : (configPartial.teamMode || (playerCount % 2 === 1 ? 'individual' : 'two_teams'));
 
     const config: GameConfig = {
@@ -171,12 +214,15 @@ io.on('connection', (socket) => {
     const humanPlayer: Player = { id: playerId, name: playerName, teamIndex: 0, seatIndex: 0, connected: true };
     state.players.push(humanPlayer);
 
-    // Add computer player if vs computer mode
+    // Add the computer players: "CPU" for a 1-on-1, otherwise "CPU 1", "CPU 2", ...
     if (vsComputer) {
-      const computerId = uuidv4();
-      const computerPlayer: Player = { id: computerId, name: 'CPU', teamIndex: 1, seatIndex: 1, connected: true };
-      state.players.push(computerPlayer);
-      computerPlayers.add(computerId);
+      const cpus = playerCount - 1;
+      for (let i = 1; i <= cpus; i++) {
+        const computerId = uuidv4();
+        const name = cpus === 1 ? 'CPU' : `CPU ${i}`;
+        state.players.push({ id: computerId, name, teamIndex: i, seatIndex: i, connected: true });
+        computerPlayers.add(computerId);
+      }
     }
 
     rooms.set(roomId, state);
@@ -197,7 +243,7 @@ io.on('connection', (socket) => {
     const playerId = uuidv4();
     const seatIndex = state.players.length;
     const player: Player = { id: playerId, name: playerName, teamIndex: seatIndex % 2, seatIndex, connected: true };
-    state.players.push(player);
+    rooms.set(roomId, reseat({ ...state, players: [...state.players, player] }));
 
     socketToRoom.set(socket.id, roomId);
     socketToPlayer.set(socket.id, playerId);
@@ -211,6 +257,7 @@ io.on('connection', (socket) => {
     if (!state) { socket.emit('error', 'Room not found'); return; }
     const player = state.players.find(p => p.id === playerId);
     if (!player) { socket.emit('error', 'Player not found'); return; }
+    cancelPendingRemoval(playerId);
 
     // Forget any older socket this player used before reconnecting. Otherwise,
     // when the server finally notices the old socket died, its disconnect
@@ -237,6 +284,13 @@ io.on('connection', (socket) => {
     if (!state) return;
     if (state.phase !== 'waiting') { socket.emit('error', 'Game already started'); return; }
     if (state.players.length < 2) { socket.emit('error', 'Need at least 2 players'); return; }
+    // Every seat must be filled, and everyone online, before the game can start
+    if (state.players.length < state.config.playerCount) {
+      const left = state.config.playerCount - state.players.length;
+      socket.emit('error', `Waiting for ${left} more player${left !== 1 ? 's' : ''}`);
+      return;
+    }
+    if (state.players.some(p => !p.connected)) { socket.emit('error', 'Waiting for everyone to reconnect'); return; }
 
     const assignedPlayers = assignTeams(state.players, state.config.teamMode, state.players.length, state.config.numTeams);
     const teamCount = getTeamCount(state.config.teamMode, state.players.length, state.config.numTeams);
@@ -299,6 +353,23 @@ io.on('connection', (socket) => {
     io.in(roomId).emit('player_reaction', playerId, player.name, emoji);
   });
 
+  // "Leave room": before the game starts this frees the seat straight away;
+  // during a game the player is shown as offline
+  socket.on('leave_room', () => {
+    const roomId = socketToRoom.get(socket.id);
+    const playerId = socketToPlayer.get(socket.id);
+    socketToRoom.delete(socket.id);
+    socketToPlayer.delete(socket.id);
+    if (!roomId || !playerId) return;
+    socket.leave(roomId);
+    const state = rooms.get(roomId);
+    if (!state) return;
+    if (state.phase === 'waiting') { removeFromWaitingRoom(roomId, playerId); return; }
+    const player = state.players.find(p => p.id === playerId);
+    const stillConnected = [...socketToPlayer.values()].includes(playerId);
+    if (player && !stillConnected) { player.connected = false; broadcastState(roomId); }
+  });
+
   socket.on('disconnect', (reason) => {
     const roomId = socketToRoom.get(socket.id);
     const playerId = socketToPlayer.get(socket.id);
@@ -317,6 +388,16 @@ io.on('connection', (socket) => {
       if (state && player && !stillConnected) {
         player.connected = false;
         broadcastState(roomId);
+        // In the waiting room, give the seat back if they don't return soon
+        if (state.phase === 'waiting') {
+          cancelPendingRemoval(playerId);
+          pendingRemoval.set(playerId, setTimeout(() => {
+            pendingRemoval.delete(playerId);
+            const now = rooms.get(roomId);
+            const p = now?.players.find(x => x.id === playerId);
+            if (now && now.phase === 'waiting' && p && !p.connected) removeFromWaitingRoom(roomId, playerId);
+          }, WAITING_GRACE_MS));
+        }
       }
     }
   });

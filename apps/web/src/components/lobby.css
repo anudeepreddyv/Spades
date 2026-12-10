@@ -128,3 +128,8 @@
 @media (prefers-reduced-motion: reduce) {
   .lb .lb-status b, .lb .lb-mark, .lb .lb-mshadow, .lb .lb-cpuhero svg { animation: none; }
 }
+.lb .lb-cpuhero + .lb-label { margin-top: 12px; }
+/* CPU tab: a little tighter so it still fits a 1080p window with the stepper */
+.lb .lb-cpuhero { padding: 12px 16px; }
+.lb .lb-cpuhero svg { width: 50px; height: 50px; margin-bottom: 6px; }
+.lb .lb-cpuai { margin: 8px 0 14px; }

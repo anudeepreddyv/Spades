@@ -171,6 +171,8 @@ export function useGame() {
   }, []);
 
   const leaveGame = useCallback(() => {
+    // Tell the server, so a waiting-room seat is freed straight away
+    getSocket().emit('leave_room');
     localStorage.removeItem(ROOM_KEY);
     localStorage.removeItem(PLAYER_KEY);
     clearRoomStart();
