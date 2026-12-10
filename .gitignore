@@ -7,3 +7,4 @@ dist/
 # Local-only files
 .env.local
 *:Zone.Identifier
+*:Zone.Identifier
