@@ -9,12 +9,14 @@ const SUIT_SYMBOLS: Record<string, string> = {
 // Pixel sizes per use:
 //   hand / handSm  the player's hand on desktop / phones
 //   table / sm     a card played on the table on desktop / phones
+//   xs             a card on the table on a phone with lots of players
 //   lg             the face-down card on the dealer splash
 //   fan            the tiny face-down cards above an opponent
 //   md             default
 const SIZES = {
   fan: { width: 18, height: 26, rankSize: 0, cornerSuit: 0, suitSize: 0, pad: 0, radius: 4 },
   sm: { width: 44, height: 64, rankSize: 13, cornerSuit: 11, suitSize: 20, pad: 4, radius: 7 },
+  xs: { width: 38, height: 54, rankSize: 12, cornerSuit: 10, suitSize: 17, pad: 3, radius: 6 },
   table: { width: 56, height: 80, rankSize: 15, cornerSuit: 12, suitSize: 26, pad: 5, radius: 8 },
   md: { width: 56, height: 80, rankSize: 15, cornerSuit: 12, suitSize: 26, pad: 5, radius: 8 },
   lg: { width: 74, height: 106, rankSize: 17, cornerSuit: 14, suitSize: 34, pad: 6, radius: 9 },

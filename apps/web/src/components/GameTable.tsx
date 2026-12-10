@@ -1,13 +1,15 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { PublicGameState, Card, Player } from '@spades/shared';
 import { getPlayableCards } from '@spades/shared';
-import { CardComponent, CardBack } from './CardComponent';
+import { CardComponent, CardBack, CardSize } from './CardComponent';
 import { BiddingPanel } from './BiddingPanel';
 import { ScoreBoard } from './ScoreBoard';
 import { useScreenSize } from '../hooks/useScreenSize';
 import { Reactions } from '../hooks/useGame';
 import { getRoomStart } from '../lib/roomTimer';
 import { RulesModal, BookIcon } from './RulesModal';
+import { avatarText, isTeamGame, teamName, teamTag } from '../lib/teams';
+import { computeTableLayout, Pt } from '../lib/tableLayout';
 import './table.css';
 
 const REACTION_EMOJIS = ['😁', '😂', '😡', '😨', '😭', '🤭', '👍', '😯', '😝'];
@@ -24,45 +26,11 @@ interface GameTableProps {
 
 const TEAM_COLORS = ['#93c5fd', '#fca5a5', '#86efac', '#fde68a', '#c4b5fd', '#f9a8d4', '#6ee7b7'];
 
-type XY = { x: string; y: string; anchor: string };
-
-function opponentSeatXY(i: number): XY {
-  const slots: XY[] = [
-    { x: '50%', y: '0%', anchor: 'translate(-50%, -110%)' },
-    { x: '80%', y: '0%', anchor: 'translate(-50%, -110%)' },
-    { x: '100%', y: '25%', anchor: 'translate(10%, -50%)' },
-    { x: '100%', y: '50%', anchor: 'translate(10%, -50%)' },
-    { x: '100%', y: '75%', anchor: 'translate(10%, -50%)' },
-    { x: '80%', y: '100%', anchor: 'translate(-50%, 10%)' },
-    { x: '50%', y: '100%', anchor: 'translate(-50%, 10%)' },
-    { x: '20%', y: '100%', anchor: 'translate(-50%, 10%)' },
-    { x: '0%', y: '75%', anchor: 'translate(-110%, -50%)' },
-    { x: '0%', y: '50%', anchor: 'translate(-110%, -50%)' },
-    { x: '0%', y: '25%', anchor: 'translate(-110%, -50%)' },
-    { x: '20%', y: '0%', anchor: 'translate(-50%, -110%)' },
-  ];
-  return slots[i % slots.length];
+// Avatar text: one letter normally, but a team tag ("T1", "T10") needs a smaller size
+function AvText({ text }: { text: string }) {
+  if (text.length < 2) return <>{text}</>;
+  return <span className={`gt-avt${text.length > 2 ? ' long' : ''}`}>{text}</span>;
 }
-
-function cardZoneXY(i: number): XY {
-  const slots: XY[] = [
-    { x: '50%', y: '20%', anchor: 'translate(-50%,-50%)' },
-    { x: '72%', y: '25%', anchor: 'translate(-50%,-50%)' },
-    { x: '78%', y: '40%', anchor: 'translate(-50%,-50%)' },
-    { x: '78%', y: '55%', anchor: 'translate(-50%,-50%)' },
-    { x: '72%', y: '70%', anchor: 'translate(-50%,-50%)' },
-    { x: '60%', y: '78%', anchor: 'translate(-50%,-50%)' },
-    { x: '50%', y: '82%', anchor: 'translate(-50%,-50%)' },
-    { x: '40%', y: '78%', anchor: 'translate(-50%,-50%)' },
-    { x: '28%', y: '70%', anchor: 'translate(-50%,-50%)' },
-    { x: '22%', y: '55%', anchor: 'translate(-50%,-50%)' },
-    { x: '22%', y: '40%', anchor: 'translate(-50%,-50%)' },
-    { x: '28%', y: '25%', anchor: 'translate(-50%,-50%)' },
-  ];
-  return slots[i % slots.length];
-}
-
-const MY_CARD_ZONE: XY = { x: '50%', y: '65%', anchor: 'translate(-50%,-50%)' };
 
 const ScoresIcon = () => (
   <svg viewBox="0 0 16 16" aria-hidden="true">
@@ -105,7 +73,7 @@ function GameTimer({ roomId, stopped }: { roomId: string; stopped: boolean }) {
 }
 
 // ─── Dealer Splash ───────────────────────────────────────────────────────────
-function DealerSplash({ dealer, round, onDone }: { dealer?: Player; round: number; onDone: () => void }) {
+function DealerSplash({ dealer, label, round, onDone }: { dealer?: Player; label: string; round: number; onDone: () => void }) {
   useEffect(() => { const t = setTimeout(onDone, 2200); return () => clearTimeout(t); }, []);
   return (
     <div className="gt-deal">
@@ -113,7 +81,7 @@ function DealerSplash({ dealer, round, onDone }: { dealer?: Player; round: numbe
       <div className="txt">
         <h2>Round {round} of 13</h2>
         <div className="chip">
-          <div className="gt-av">{dealer?.name?.[0]?.toUpperCase() ?? '?'}</div>
+          <div className="gt-av"><AvText text={label} /></div>
           <div>
             <b>{dealer?.name ?? 'Dealer'} deals</b>
             <span>{round} card{round !== 1 ? 's' : ''} each</span>
@@ -125,10 +93,10 @@ function DealerSplash({ dealer, round, onDone }: { dealer?: Player; round: numbe
 }
 
 // ─── Table card ───────────────────────────────────────────────────────────────
-function TableCard({ card, animKey, win, compact }: { card: Card; animKey: string; win?: boolean; compact: boolean }) {
+function TableCard({ card, animKey, win, size }: { card: Card; animKey: string; win?: boolean; size: CardSize }) {
   return (
     <div key={animKey} className="gt-tcard">
-      <CardComponent card={card} size={compact ? 'sm' : 'table'} win={win} />
+      <CardComponent card={card} size={size} win={win} />
     </div>
   );
 }
@@ -143,7 +111,7 @@ function ReactionBubble({ emoji, compact }: { emoji: string; compact: boolean })
 }
 
 // ─── Opponent seat ────────────────────────────────────────────────────────────
-function OpponentSeat({ player, state, xy, compact, reaction }: { player: Player; state: PublicGameState; xy: XY; compact: boolean; reaction?: string }) {
+function OpponentSeat({ player, state, pos, compact, reaction }: { player: Player; state: PublicGameState; pos: Pt; compact: boolean; reaction?: string }) {
   const [showInfo, setShowInfo] = React.useState(false);
   const seatRef = useRef<HTMLDivElement>(null);
   const isActive = state.players[state.currentPlayerIndex]?.id === player.id;
@@ -173,7 +141,7 @@ function OpponentSeat({ player, state, xy, compact, reaction }: { player: Player
   const fanCount = Math.min(Math.max(cardsLeft, 0), 5);
 
   return (
-    <div ref={seatRef} className="gt-seat" style={{ left: xy.x, top: xy.y, transform: xy.anchor, gap: compact ? 1 : 3, zIndex: showInfo ? 40 : 5 }}>
+    <div ref={seatRef} className="gt-seat" style={{ left: pos.x, top: pos.y, transform: 'translate(-50%, -50%)', gap: compact ? 1 : 3, zIndex: showInfo ? 40 : 5 }}>
       {reaction && <ReactionBubble emoji={reaction} compact={compact} />}
       {/* Card fan — skip on very compact */}
       {!compact && (
@@ -187,7 +155,7 @@ function OpponentSeat({ player, state, xy, compact, reaction }: { player: Player
       )}
       {/* Avatar — tappable */}
       <div onClick={() => setShowInfo(v => !v)} className={`gt-av opp${compact ? ' compact' : ''}${isActive ? ' turn' : ''}`} style={{ color }}>
-        {player.name[0].toUpperCase()}
+        <AvText text={avatarText(state, player)} />
         {isDealer && <div className="gt-d">D</div>}
       </div>
       {/* Name + bid */}
@@ -206,7 +174,7 @@ function OpponentSeat({ player, state, xy, compact, reaction }: { player: Player
           )}
           {teamMembers.length > 1 && (
             <div className="team">
-              <span>Team</span>
+              <span>{teamName(player.teamIndex)}</span>
               <div className="r">Bid <b>{teamBid}</b> · Won <b>{teamWon}</b></div>
             </div>
           )}
@@ -231,7 +199,7 @@ function MyPanel({ player, state, isMyTurn, asRow, onRules }: { player: Player; 
     <aside className={`gt-me${asRow ? ' row' : ''}`}>
       <div className="gt-me-main">
       <div className={`gt-av me${isMyTurn ? ' turn' : ''}`} style={{ color }}>
-        {player.name[0].toUpperCase()}
+        <AvText text={avatarText(state, player)} />
         {isDealer && <span className="gt-d">D</span>}
       </div>
       <div className="who">
@@ -246,7 +214,7 @@ function MyPanel({ player, state, isMyTurn, asRow, onRules }: { player: Player; 
         </div>
       )}
       <div className="gt-score">
-        <span>Score</span>
+        <span>{isTeamGame(state) ? 'Team score' : 'Score'}</span>
         <b>{score}</b>{bags > 0 && <small>+{bags}B</small>}
       </div>
       </div>
@@ -271,7 +239,7 @@ export function GameTable({ state, onPlayCard, onBid, onNextRound, onLeave, reac
   const [showRules, setShowRules] = useState(false);
   const { w, h, isMobile, isTablet } = useScreenSize();
 
-  const [cpuBidToast, setCpuBidToast] = useState<{ name: string; bid: number } | null>(null);
+  const [cpuBidToast, setCpuBidToast] = useState<{ name: string; tag: string; bid: number } | null>(null);
   const [frozenTrick, setFrozenTrick] = useState<Record<string, Card> | null>(null);
   const freezeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isFrozen = frozenTrick !== null;
@@ -287,7 +255,7 @@ export function GameTable({ state, onPlayCard, onBid, onNextRound, onLeave, reac
       const prevBid = prevBids.current[player.id];
       const currBid = state.bids[player.id];
       if ((prevBid === null || prevBid === undefined) && currBid !== null && currBid !== undefined) {
-        setCpuBidToast({ name: player.name, bid: currBid as number });
+        setCpuBidToast({ name: player.name, tag: avatarText(state, player), bid: currBid as number });
         const t = setTimeout(() => setCpuBidToast(null), 2000);
         prevBids.current = Object.fromEntries(state.players.map(p => [p.id, state.bids[p.id]]));
         return () => clearTimeout(t);
@@ -372,8 +340,26 @@ export function GameTable({ state, onPlayCard, onBid, onNextRound, onLeave, reac
     }
   }, [state.phase, state.round]);
 
+  // Size of the table area, kept up to date as the window or panel changes
+  const areaRef = useRef<HTMLDivElement>(null);
+  const [areaSize, setAreaSize] = useState<{ w: number; h: number } | null>(null);
+  useEffect(() => {
+    const el = areaRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(([entry]) => {
+      const r = entry.contentRect;
+      setAreaSize(prev => (prev && prev.w === Math.round(r.width) && prev.h === Math.round(r.height)) ? prev : { w: Math.round(r.width), h: Math.round(r.height) });
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
   const myPlayer = state.players.find(p => p.id === state.myPlayerId)!;
-  const opponents = state.players.filter(p => p.id !== state.myPlayerId);
+  // Opponents in play order, starting with the player after me (on my left)
+  const myIdx = state.players.findIndex(p => p.id === state.myPlayerId);
+  const opponents = myIdx < 0
+    ? state.players.filter(p => p.id !== state.myPlayerId)
+    : state.players.slice(myIdx + 1).concat(state.players.slice(0, myIdx));
   const isMyTurnServer = state.players[state.currentPlayerIndex]?.id === state.myPlayerId;
   const isMyTurn = isMyTurnServer && !isFrozen;
 
@@ -415,14 +401,28 @@ export function GameTable({ state, onPlayCard, onBid, onNextRound, onLeave, reac
   const cardH = isMobile ? 80 : 100;
   const handAreaH = cardH + (isMobile ? 50 : 60);
   // Table: square that fills available space
-  const availW = w - panelW - (isMobile ? 8 : 40);
-  const availH = h - topBarH - rowH - handAreaH - (isMobile ? 8 : 24);
-  const tableSize = Math.max(160, Math.min(availW, availH, isMobile ? 300 : 520));
-  // On mobile, opponents are shown compact (no card fan, smaller chips)
-  const compactOpponents = isMobile;
+  // Space for the table: measured from the table area itself (your panel can
+  // wrap onto two lines on phones), with an estimate until the first measure.
+  // On phones, keep the bottom-left corner clear for the emoji button.
+  const scrollPad = isMobile ? 4 : 12;
+  const emojiRoom = isMobile ? 46 : 0;
+  const availW = areaSize ? areaSize.w - 2 * scrollPad - (isMobile ? 0 : 16) : w - panelW - (isMobile ? 8 : 40);
+  const availH = (areaSize ? areaSize.h - 2 * scrollPad : h - topBarH - rowH - handAreaH - (isMobile ? 8 : 24)) - emojiRoom;
+  // Seats spread evenly around the table; the table grows if they'd overlap.
+  // Compact seats (no card fan) on phones, or when there are too many players.
+  const layout = useMemo(
+    () => computeTableLayout(opponents.length, availW, availH, isMobile, isMobile ? 300 : 520),
+    [opponents.length, availW, availH, isMobile],
+  );
+  const compactOpponents = layout.dense;
 
   // While the finished trick is still shown, outline the card that won it
   const trickWinnerId = isFrozen ? state.completedTricks[state.completedTricks.length - 1]?.winnerId ?? null : null;
+
+  // The top-bar score strip sits between the centred timer and the buttons;
+  // with lots of players it won't fit there, so leave it out (Scores still works)
+  const miniEntryW = isTeamGame(state) ? 100 : state.teamScores.length <= 4 ? 120 : 78;
+  const showMini = state.teamScores.length * miniEntryW <= w / 2 - 90 - 230;
 
   // Score summary in the top bar: player names in individual mode, team numbers otherwise
   const teamLabel = (i: number) => {
@@ -431,7 +431,7 @@ export function GameTable({ state, onPlayCard, onBid, onNextRound, onLeave, reac
       const n = p ? (p.id === state.myPlayerId ? 'You' : p.name) : `P${i + 1}`;
       return n.length > 8 ? n.slice(0, 7) + '…' : n;
     }
-    return `Team ${i + 1}`;
+    return teamTag(i);
   };
 
   return (
@@ -440,7 +440,7 @@ export function GameTable({ state, onPlayCard, onBid, onNextRound, onLeave, reac
       {cpuBidToast && (
         <div className="gt-toast-wrap">
           <div className={`gt-toast${isMobile ? ' compact' : ''}`}>
-            <div className="gt-av">{cpuBidToast.name[0]?.toUpperCase()}</div>
+            <div className="gt-av"><AvText text={cpuBidToast.tag} /></div>
             <div className="who">{cpuBidToast.name} bids</div>
             <div className="num">{cpuBidToast.bid}</div>
           </div>
@@ -448,11 +448,11 @@ export function GameTable({ state, onPlayCard, onBid, onNextRound, onLeave, reac
       )}
 
       {/* Trick freeze banner */}
-      {isFrozen && (
+      {isFrozen && state.phase === 'playing' && !showScore && (
         <div className="gt-freeze" style={{ bottom: isMobile ? handAreaH + 14 : handAreaH + 24 }}>Next trick starting soon…</div>
       )}
 
-      {showDealing && <DealerSplash dealer={state.players[state.dealerIndex]} round={state.round} onDone={() => setShowDealing(false)} />}
+      {showDealing && <DealerSplash dealer={state.players[state.dealerIndex]} label={avatarText(state, state.players[state.dealerIndex])} round={state.round} onDone={() => setShowDealing(false)} />}
 
       {/* ── Top bar ── */}
       <div className="gt-bar" style={{ height: topBarH }}>
@@ -463,12 +463,12 @@ export function GameTable({ state, onPlayCard, onBid, onNextRound, onLeave, reac
         </div>
         <div className="gt-sp" />
         <GameTimer roomId={state.id} stopped={state.phase === 'finished'} />
-        {!narrow && (
+        {!narrow && showMini && (
           <div className="gt-mini" title="Scores">
             {state.teamScores.map((ts, i) => (
               <span key={i}>
                 <i style={{ background: TEAM_COLORS[i % TEAM_COLORS.length] }} />
-                {state.teamScores.length <= 4 && teamLabel(i)}
+                {(isTeamGame(state) || state.teamScores.length <= 4) && teamLabel(i)}
                 <b className={ts.score < 0 ? 'neg' : ''}>{ts.score}</b>
                 {ts.bags > 0 && <small>+{ts.bags}B</small>}
               </span>
@@ -495,29 +495,28 @@ export function GameTable({ state, onPlayCard, onBid, onNextRound, onLeave, reac
         <div className="gt-main">
 
           {/* Table area wrapper — overlays position relative to this */}
-          <div className="gt-area">
+          <div className="gt-area" ref={areaRef}>
 
             {/* Scrollable inner area — on desktop, scroll to see opponents above table */}
             <div className="gt-scroll" style={{
-              justifyContent: isMobile ? 'center' : undefined,
               overflow: isMobile ? 'hidden' : 'auto',
-              padding: isMobile ? 4 : 12,
+              padding: scrollPad,
             }}>
-              {/* Desktop: spacer for opponent seats above the table */}
-              {!isMobile && <div style={{ flexShrink: 0, minHeight: 90 }} />}
+              {/* Room for the row of seats above the table */}
+              <div style={{ flexShrink: 0, minHeight: layout.topRoom }} />
 
-              {/* Felt table — fixed pixel size calculated from available space */}
-              <div className={`gt-felt${isMobile ? ' compact' : ''}`} style={{ width: tableSize, height: tableSize, marginTop: isMobile ? undefined : 'auto', marginBottom: isMobile ? undefined : 'auto' }}>
+              {/* Felt table — pixel size from the seat layout */}
+              <div className={`gt-felt${isMobile ? ' compact' : ''}`} style={{ width: layout.w, height: layout.h, marginTop: 'auto', marginBottom: 'auto' }}>
                 {opponents.map((player, i) => (
-                  <OpponentSeat key={player.id} player={player} state={state} xy={opponentSeatXY(i)} compact={compactOpponents} reaction={reactions[player.id]?.emoji} />
+                  <OpponentSeat key={player.id} player={player} state={state} pos={layout.seats[i]} compact={compactOpponents} reaction={reactions[player.id]?.emoji} />
                 ))}
                 {opponents.map((player, i) => {
                   const card = displayCardMap[player.id];
                   if (!card) return null;
-                  const xy = cardZoneXY(i);
+                  const pos = layout.cards[i];
                   return (
-                    <div key={player.id} className="gt-slot" style={{ left: xy.x, top: xy.y, transform: xy.anchor }}>
-                      <TableCard card={card} animKey={`${player.id}-${card.id}`} win={trickWinnerId === player.id} compact={isMobile} />
+                    <div key={player.id} className="gt-slot" style={{ left: pos.x, top: pos.y, transform: 'translate(-50%, -50%)' }}>
+                      <TableCard card={card} animKey={`${player.id}-${card.id}`} win={trickWinnerId === player.id} size={layout.cardSize} />
                     </div>
                   );
                 })}
@@ -525,8 +524,8 @@ export function GameTable({ state, onPlayCard, onBid, onNextRound, onLeave, reac
                   const card = displayCardMap[state.myPlayerId];
                   if (!card) return null;
                   return (
-                    <div className="gt-slot" style={{ left: MY_CARD_ZONE.x, top: MY_CARD_ZONE.y, transform: MY_CARD_ZONE.anchor }}>
-                      <TableCard card={card} animKey={`me-${card.id}`} win={trickWinnerId === state.myPlayerId} compact={isMobile} />
+                    <div className="gt-slot" style={{ left: layout.me.x, top: layout.me.y, transform: 'translate(-50%, -50%)' }}>
+                      <TableCard card={card} animKey={`me-${card.id}`} win={trickWinnerId === state.myPlayerId} size={layout.cardSize} />
                     </div>
                   );
                 })()}
@@ -536,6 +535,7 @@ export function GameTable({ state, onPlayCard, onBid, onNextRound, onLeave, reac
                   </div>
                 )}
               </div>
+              {emojiRoom > 0 && <div style={{ flexShrink: 0, minHeight: emojiRoom }} />}
             </div>
 
             {/* Bidding overlay */}

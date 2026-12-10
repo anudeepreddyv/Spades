@@ -207,3 +207,7 @@
   .gt .gt-av.turn, .gt .gt-tcard, .gt .gt-handrow > div, .gt .gt-deal .drop, .gt .gt-deal .txt,
   .gt .gt-react, .gt .gt-react > div, .gt .gt-toast, .gt .gt-freeze, .gt .gt-tray, .gt .gt-pop { animation: none; }
 }
+
+/* Team tag inside an avatar ("T1"; "T10" and up a little smaller) */
+.gt .gt-avt { font-size: .78em; letter-spacing: -.02em; line-height: 1; }
+.gt .gt-avt.long { font-size: .62em; letter-spacing: -.04em; }

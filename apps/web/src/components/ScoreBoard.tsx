@@ -1,6 +1,7 @@
 import React from 'react';
 import { PublicGameState, TOTAL_ROUNDS } from '@spades/shared';
 import { useScreenSize } from '../hooks/useScreenSize';
+import { isTeamGame, scoreLabel, teamTag } from '../lib/teams';
 import './panels.css';
 
 interface ScoreBoardProps {
@@ -11,9 +12,6 @@ interface ScoreBoardProps {
 const TEAM_COLORS = ['#93c5fd', '#fca5a5', '#86efac', '#fde68a', '#c4b5fd', '#f9a8d4', '#6ee7b7'];
 const ME_COLOR = '#ff6a4d';
 
-function getPlayerName(state: PublicGameState, ti: number): string {
-  return state.players.find(p => p.teamIndex === ti)?.name || `Player ${ti + 1}`;
-}
 
 function getShortName(name: string, max: number): string {
   return name.length > max ? name.slice(0, max - 1) + '…' : name;
@@ -61,7 +59,10 @@ function RoundHistoryTable({ state, compact }: { state: PublicGameState; compact
             <th className="rn">R#</th>
             {state.teamScores.map((_, ti) => {
               const color = ti === myTeamIdx ? ME_COLOR : TEAM_COLORS[ti % TEAM_COLORS.length];
-              const name = getShortName(getPlayerName(state, ti), compact ? 4 : 8);
+              // Team games: "Team 1" ("T1" on phones). Individual: the player's name.
+              const name = isTeamGame(state)
+                ? (compact ? teamTag(ti) : scoreLabel(state, ti))
+                : getShortName(scoreLabel(state, ti), compact ? 4 : 8);
               return (
                 <React.Fragment key={ti}>
                   <th className="grp" style={{ color }}>{name}<br />B/W</th>
@@ -151,7 +152,7 @@ export function ScoreBoard({ state, onNextRound }: ScoreBoardProps) {
         {/* Winner */}
         {state.winner !== null && (
           <div className={`sb-win${iAmWinner ? ' mine' : ''}`} style={{ color: iAmWinner ? ME_COLOR : TEAM_COLORS[state.winner] }}>
-            {getPlayerName(state, state.winner)} wins!
+            {scoreLabel(state, state.winner)} wins!
           </div>
         )}
 
@@ -188,7 +189,7 @@ export function ScoreBoard({ state, onNextRound }: ScoreBoardProps) {
               <div key={ti} className={`sb-res${isMe ? ' me' : ''}`}>
                 <div>
                   <div className="name" style={{ color: isMe ? undefined : TEAM_COLORS[ti % TEAM_COLORS.length] }}>
-                    {getPlayerName(state, ti)}
+                    {scoreLabel(state, ti)}
                     {isMe && <span className="sb-you">You</span>}
                   </div>
                   <div className="bw">Bid {ts.bids} · Won {ts.tricks}</div>
