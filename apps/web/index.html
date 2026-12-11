@@ -4,15 +4,23 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#13110f" />
+    <!-- Tab icon: a spade in the theme's accent colour (Ember here; the script below swaps it) -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3 C12 8 5 11.5 5 17 C5 20.5 7.6 22.6 10.4 22.6 C12.4 22.6 14 21.6 15 20.2 C14.6 23.6 13.2 26.4 11 28.5 L21 28.5 C18.8 26.4 17.4 23.6 17 20.2 C18 21.6 19.6 22.6 21.6 22.6 C24.4 22.6 27 20.5 27 17 C27 11.5 20 8 16 3 Z' fill='%23ff6a4d'/%3E%3C/svg%3E" />
     <script>
-      // Apply the saved colour theme before the first paint (no flash of Ember)
+      // Apply the saved colour theme before the first paint (no flash of Ember),
+      // including the tab icon. Keep these colours and the spade path in step
+      // with src/lib/theme.ts.
       (function () {
         try {
           var bg = { ember: '#13110f', nebula: '#110e1c', aurora: '#0a1513', abyss: '#0a1120', solar: '#15120a', mars: '#170d0f' };
+          var accent = { ember: '#ff6a4d', nebula: '#b892ff', aurora: '#3de0a0', abyss: '#4cc6ff', solar: '#ffc23d', mars: '#ff4d61' };
+          var spade = 'M16 3 C12 8 5 11.5 5 17 C5 20.5 7.6 22.6 10.4 22.6 C12.4 22.6 14 21.6 15 20.2 C14.6 23.6 13.2 26.4 11 28.5 L21 28.5 C18.8 26.4 17.4 23.6 17 20.2 C18 21.6 19.6 22.6 21.6 22.6 C24.4 22.6 27 20.5 27 17 C27 11.5 20 8 16 3 Z';
           var t = localStorage.getItem('theme');
           if (t && bg[t]) {
             document.documentElement.setAttribute('data-theme', t);
             document.querySelector('meta[name="theme-color"]').setAttribute('content', bg[t]);
+            var svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='" + spade + "' fill='" + accent[t] + "'/></svg>";
+            document.querySelector('link[rel="icon"]').setAttribute('href', 'data:image/svg+xml,' + encodeURIComponent(svg));
           }
         } catch (e) {}
       })();
@@ -20,7 +28,6 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Spades</title>
   </head>
   <body>
